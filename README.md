@@ -10,6 +10,25 @@ Datrelo 是一款面向个人电脑的轻量级数据备份与恢复管理工具
 
 ## 快速开始
 
+### 免安装运行（推荐）
+
+已发布到 PyPI，可直接使用 [`uvx`](https://docs.astral.sh/uv/) 免安装启动：
+
+```bash
+# 启动 Web 服务（默认 http://127.0.0.1:8765）
+uvx datrelo
+
+# 指定监听地址、端口和数据目录
+uvx datrelo --host 0.0.0.0 --port 8765 --data-dir ./data
+
+# 仅启动服务、不启动定时调度器
+uvx datrelo --no-scheduler
+```
+
+也可以使用 `pip install datrelo` 或 `pipx install datrelo` 安装后以 `datrelo` 命令运行。
+
+### 源码开发
+
 依赖使用 [`uv`](https://docs.astral.sh/uv/) 管理。
 
 ```bash
