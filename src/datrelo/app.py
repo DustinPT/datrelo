@@ -8,6 +8,7 @@ from pathlib import Path
 
 from flask import Flask
 
+from . import __version__
 from .config import Config
 from .context import AppContext
 from .db import init_db
@@ -87,5 +88,5 @@ def create_app(config: Config | None = None, *, enable_scheduler: bool = True) -
 
         atexit.register(scheduler.shutdown)
 
-    logger.info("Datrelo 应用已初始化，数据目录：%s", config.data_dir)
+    logger.info("Datrelo v%s 应用已初始化，数据目录：%s", __version__, config.data_dir)
     return app

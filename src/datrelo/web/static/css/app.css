@@ -40,6 +40,13 @@ a:hover { text-decoration: underline; }
 
 .brand { font-size: 18px; font-weight: 700; color: var(--text); }
 .brand:hover { text-decoration: none; }
+.brand .brand-version {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  vertical-align: middle;
+}
 
 .nav { display: flex; gap: 4px; flex-wrap: wrap; }
 .nav a {

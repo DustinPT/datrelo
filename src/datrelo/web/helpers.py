@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 
 from flask import Flask, current_app
 
+from .. import __version__
+
 if TYPE_CHECKING:
     from ..app import Services
 
@@ -77,6 +79,7 @@ def register_template_helpers(app: Flask) -> None:
     app.jinja_env.filters["fmt_duration"] = fmt_duration
     app.jinja_env.filters["status_label"] = status_label
     app.jinja_env.filters["status_class"] = status_class
+    app.jinja_env.globals["app_version"] = __version__
 
 
 def parse_params(form, group_schema: dict) -> dict:

@@ -5,8 +5,11 @@ from __future__ import annotations
 import argparse
 import logging
 
+from . import __version__
 from .app import create_app
 from .config import Config
+
+logger = logging.getLogger("datrelo")
 
 
 def main() -> None:
@@ -17,12 +20,14 @@ def main() -> None:
     parser.add_argument("--data-dir", default=None, help="数据目录（默认 ./data）")
     parser.add_argument("--debug", action="store_true", help="开启调试模式")
     parser.add_argument("--no-scheduler", action="store_true", help="不启动定时调度器")
+    parser.add_argument("--version", action="version", version=f"datrelo {__version__}")
     args = parser.parse_args()
 
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    logger.info("Datrelo v%s 启动中，监听 %s:%d", __version__, args.host, args.port)
 
     config = Config(args.data_dir)
     app = create_app(config, enable_scheduler=not args.no_scheduler)

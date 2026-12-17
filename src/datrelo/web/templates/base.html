@@ -8,7 +8,7 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="{{ url_for('dashboard.index') }}">Datrelo</a>
+  <a class="brand" href="{{ url_for('dashboard.index') }}">Datrelo<span class="brand-version">v{{ app_version }}</span></a>
   <nav class="nav">
     <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if request.endpoint == 'dashboard.index' }}">总览</a>
     <a href="{{ url_for('tasks.list_view') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('tasks.') }}">备份任务</a>
