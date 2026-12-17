@@ -1,0 +1,15 @@
+.DS_Store
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Local virtual environment
+.venv/
+
+# Trae local artifacts
+.trae/
+.screenshots/
+
+# Application runtime data
+data/
