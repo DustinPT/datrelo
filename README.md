@@ -68,6 +68,8 @@ uv run datrelo --no-scheduler
 
 `examples/sample_backup.py` 是一个可参考的脚本示例，演示了 `--schema` 与备份/恢复协议。
 
+面向脚本开发者的完整说明见 [`docs/script-developer-manual.md`](docs/script-developer-manual.md)。
+
 ## 功能概览
 
 Datrelo 提供两种备份任务：目录备份和软件数据备份。两种任务共用任务调度、远端存储、执行记录和日志等基础能力，但采用不同的数据管理方式。
