@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}恢复操作{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>恢复操作</h1>
+    <div class="sub">从远端恢复目录镜像，或从历史备份恢复软件数据</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>目录备份任务</h2>
+  {% if directory_tasks %}
+  <table>
+    <thead><tr><th>名称</th><th>远端路径</th><th>默认恢复目录</th><th></th></tr></thead>
+    <tbody>
+      {% for task in directory_tasks %}
+      <tr>
+        <td>{{ task.name }}</td>
+        <td class="mono">{{ task.remote_path }}</td>
+        <td class="mono">{{ task.source_dir }}</td>
+        <td><a href="{{ url_for('restore.directory_view', task_id=task.id) }}">发起恢复</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">暂无目录备份任务</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>软件数据备份任务</h2>
+  {% if software_tasks %}
+  <table>
+    <thead><tr><th>名称</th><th>远端路径</th><th>成功备份数</th><th></th></tr></thead>
+    <tbody>
+      {% for task in software_tasks %}
+      <tr>
+        <td>{{ task.name }}</td>
+        <td class="mono">{{ task.remote_path }}</td>
+        <td>-</td>
+        <td><a href="{{ url_for('restore.software_task_view', task_id=task.id) }}">选择备份</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">暂无软件备份任务</div>
+  {% endif %}
+</div>
+{% endblock %}

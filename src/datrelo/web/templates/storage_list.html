@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}存储管理{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>存储管理</h1>
+    <div class="sub">配置 S3 兼容存储，供备份任务复用</div>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('storage.create_view') }}">新建存储配置</a>
+</div>
+
+<div class="card">
+  {% if configs %}
+  <table>
+    <thead><tr><th>名称</th><th>Endpoint</th><th>Bucket</th><th>Access Key</th><th>Secret Key</th><th></th></tr></thead>
+    <tbody>
+      {% for config in configs %}
+      <tr>
+        <td>{{ config.name }}</td>
+        <td class="mono">{{ config.endpoint or '-' }}</td>
+        <td class="mono">{{ config.bucket }}</td>
+        <td class="mono">{{ config.access_key_masked }}</td>
+        <td class="mono">{{ config.secret_key_masked }}</td>
+        <td>
+          <div class="actions">
+            <a class="btn btn-sm" href="{{ url_for('storage.edit_view', storage_id=config.id) }}">编辑</a>
+            <form method="post" action="{{ url_for('storage.test_view', storage_id=config.id) }}">
+              <button class="btn btn-sm" type="submit">测试连接</button>
+            </form>
+            <form method="post" action="{{ url_for('storage.delete_view', storage_id=config.id) }}" data-confirm="确认删除该存储配置？">
+              <button class="btn btn-sm btn-danger" type="submit">删除</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">暂无存储配置</div>
+  {% endif %}
+</div>
+{% endblock %}

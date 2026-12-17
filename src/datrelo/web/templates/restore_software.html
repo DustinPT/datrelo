@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "_macros.html" as macros %}
+{% block title %}软件恢复{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>软件恢复：{{ task.name }}</h1>
+    <div class="sub">备份 ID {{ backup.id }}（{{ backup.created_at|fmt_time }}）</div>
+  </div>
+  <a class="btn" href="{{ url_for('restore.software_task_view', task_id=task.id) }}">返回</a>
+</div>
+
+<div class="card">
+  <h2>本次恢复使用的上下文</h2>
+  <dl class="kv">
+    <dt>脚本版本</dt><dd>{% if version %}v{{ version.version }}{% else %}已不存在{% endif %}</dd>
+    <dt>备份时参数快照</dt><dd class="mono">{{ backup_params }}</dd>
+    <dt>远端前缀</dt><dd class="mono">{{ backup.remote_prefix }}</dd>
+  </dl>
+  <p class="hint">恢复将使用该备份保存的脚本版本与备份参数快照，不会修改远端备份内容，也不会改变任务当前配置。</p>
+</div>
+
+<div class="card">
+  <h2>恢复参数</h2>
+  <form method="post">
+    {% if fields %}
+      {{ macros.param_fields(fields, values) }}
+    {% else %}
+      <p class="hint">该备份无需额外恢复参数。</p>
+    {% endif %}
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">开始恢复</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

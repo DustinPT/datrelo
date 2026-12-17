@@ -1,0 +1,42 @@
+{% macro param_field(field, value) %}
+<div class="field">
+  <label for="param__{{ field.name }}">{{ field.title }}{% if field.required %} <span class="req">*</span>{% endif %}</label>
+  {% if field.type == 'boolean' %}
+    <label class="checkbox">
+      <input type="checkbox" id="param__{{ field.name }}" name="param__{{ field.name }}" value="true"
+             {% if value is sameas true or value == 'true' %}checked{% endif %}>
+      <span>启用</span>
+    </label>
+  {% elif field.enum %}
+    <select id="param__{{ field.name }}" name="param__{{ field.name }}">
+      {% for option in field.enum %}
+        <option value="{{ option }}" {% if value is not none and value|string == option|string %}selected{% endif %}>{{ option }}</option>
+      {% endfor %}
+    </select>
+  {% elif field.type in ('integer', 'number') %}
+    <input type="number" id="param__{{ field.name }}" name="param__{{ field.name }}"
+           step="{{ '1' if field.type == 'integer' else 'any' }}"
+           {% if field.get('minimum') is not none %}min="{{ field.get('minimum') }}"{% endif %}
+           {% if field.get('maximum') is not none %}max="{{ field.get('maximum') }}"{% endif %}
+           value="{{ value if value is not none else '' }}"
+           {% if field.required %}required{% endif %}>
+  {% else %}
+    <input type="text" id="param__{{ field.name }}" name="param__{{ field.name }}"
+           value="{{ value if value is not none else '' }}"
+           {% if field.get('minLength') is not none %}minlength="{{ field.get('minLength') }}"{% endif %}
+           {% if field.get('maxLength') is not none %}maxlength="{{ field.get('maxLength') }}"{% endif %}
+           {% if field.required %}required{% endif %}>
+  {% endif %}
+  {% if field.description %}<p class="hint">{{ field.description }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro param_fields(fields, values) %}
+  {% for field in fields %}
+    {{ param_field(field, values.get(field.name, field.get('default'))) }}
+  {% endfor %}
+{% endmacro %}
+
+{% macro status_badge(status) %}
+<span class="badge badge-{{ status|status_class }}">{{ status|status_label }}</span>
+{% endmacro %}

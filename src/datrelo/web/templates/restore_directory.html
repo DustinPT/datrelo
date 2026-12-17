@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}目录恢复{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>目录恢复：{{ task.name }}</h1>
+    <div class="sub">将远端镜像同步到本地目录</div>
+  </div>
+  <a class="btn" href="{{ url_for('restore.index') }}">返回</a>
+</div>
+
+<div class="warn-box">
+  恢复将以远端内容为准。目标目录内、属于同步范围的文件会被下载或覆盖，
+  同步范围内的多余文件会被删除。<br>
+  过滤范围（.gitignore、Include/Exclude Pattern）之外的文件不会被删除。<br>
+  远端路径：<span class="mono">{{ task.remote_path }}</span>
+</div>
+
+<div class="card">
+  <form method="post">
+    <div class="field">
+      <label for="target_dir">恢复目标目录 <span class="req">*</span></label>
+      <input type="text" id="target_dir" name="target_dir" value="{{ values.target_dir }}" required>
+      <p class="hint">默认恢复到任务配置的原始目录（{{ task.source_dir }}），也可指定其他目录。</p>
+    </div>
+    <div class="field">
+      <label class="checkbox">
+        <input type="checkbox" name="confirm" value="1">
+        <span>我已确认目标目录与上述影响，同意执行恢复</span>
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">开始恢复</button>
+      <a class="btn" href="{{ url_for('tasks.detail_view', task_id=task.id) }}">取消</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

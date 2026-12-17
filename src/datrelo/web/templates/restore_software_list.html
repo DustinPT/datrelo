@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}选择备份{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>选择备份：{{ task.name }}</h1>
+    <div class="sub">从成功备份中选择一份进行恢复</div>
+  </div>
+  <a class="btn" href="{{ url_for('restore.index') }}">返回</a>
+</div>
+
+<div class="card">
+  {% if backups %}
+  <table>
+    <thead><tr><th>备份 ID</th><th>时间</th><th>文件数</th><th>总大小</th><th>远端前缀</th><th></th></tr></thead>
+    <tbody>
+      {% for backup in backups %}
+      <tr>
+        <td>{{ backup.id }}</td>
+        <td class="muted">{{ backup.created_at|fmt_time }}</td>
+        <td>{{ backup.file_count }}</td>
+        <td>{{ backup.total_size|fmt_size }}</td>
+        <td class="mono">{{ backup.remote_prefix }}</td>
+        <td><a href="{{ url_for('restore.software_backup_view', backup_id=backup.id) }}">选择</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">暂无成功备份可供恢复</div>
+  {% endif %}
+</div>
+{% endblock %}

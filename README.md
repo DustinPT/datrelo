@@ -6,7 +6,48 @@ Datrelo 是一款面向个人电脑的轻量级数据备份与恢复管理工具
 
 项目使用 Python 技术栈开发，目标是部署简单、资源占用低、易于维护。
 
-> 项目状态：开发中（早期阶段）
+> 项目状态：一期功能已实现（目录备份/恢复、软件备份/恢复、脚本管理、S3 存储、调度、执行记录与 Web 管理界面）。
+
+## 快速开始
+
+依赖使用 [`uv`](https://docs.astral.sh/uv/) 管理。
+
+```bash
+# 安装依赖
+uv sync
+
+# 启动 Web 服务（默认 http://127.0.0.1:8765）
+uv run datrelo
+
+# 指定监听地址、端口和数据目录
+uv run datrelo --host 0.0.0.0 --port 8765 --data-dir ./data
+
+# 仅启动服务、不启动定时调度器
+uv run datrelo --no-scheduler
+```
+
+启动后访问 `http://127.0.0.1:8765`，在「存储管理」中配置 S3 兼容存储，再创建目录备份或软件备份任务。
+
+数据默认保存在当前工作目录下的 `data/`（可通过 `--data-dir` 或环境变量 `DATRELO_DATA_DIR` 修改），包含：
+
+- `datrelo.db`：SQLite 数据库，保存任务、脚本、存储配置、备份历史与执行记录。
+- `scripts/`：上传的脚本历史版本。
+- `logs/`：执行日志。
+- `tmp/`：脚本执行使用的临时目录，执行结束后清理。
+- `secret.key`：凭据加密密钥（文件权限 `0600`）。
+
+常用环境变量：
+
+| 变量 | 说明 |
+|---|---|
+| `DATRELO_DATA_DIR` | 数据目录 |
+| `DATRELO_SECRET_KEY` | Flask session 密钥 |
+| `DATRELO_PYTHON_BIN` | 执行备份脚本所用的 Python 解释器 |
+| `DATRELO_SCHEMA_TIMEOUT` | `--schema` 执行超时（秒） |
+| `DATRELO_SCRIPT_TIMEOUT` | 备份/恢复脚本执行超时（秒） |
+| `DATRELO_LOG_MAX_BYTES` | 单次执行日志大小上限（字节） |
+
+`examples/sample_backup.py` 是一个可参考的脚本示例，演示了 `--schema` 与备份/恢复协议。
 
 ## 功能概览
 

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}备份任务{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>备份任务</h1>
+    <div class="sub">管理目录备份与软件数据备份任务</div>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('tasks.new_view', type='directory') }}">新建目录备份任务</a>
+    <a class="btn btn-primary" href="{{ url_for('tasks.new_view', type='software') }}">新建软件备份任务</a>
+  </div>
+</div>
+
+<div class="card">
+  {% if tasks %}
+  <table>
+    <thead><tr><th>名称</th><th>类型</th><th>存储</th><th>远端路径</th><th>定时</th><th>状态</th><th></th></tr></thead>
+    <tbody>
+      {% for task in tasks %}
+      <tr>
+        <td><a href="{{ url_for('tasks.detail_view', task_id=task.id) }}">{{ task.name }}</a></td>
+        <td>{{ '目录备份' if task.task_type == 'directory' else '软件备份' }}</td>
+        <td class="muted">{{ task.storage_name or '-' }}</td>
+        <td class="mono">{{ task.remote_path }}</td>
+        <td class="mono">{{ task.schedule_cron or '手动' }}</td>
+        <td>
+          {% if task.enabled %}<span class="badge badge-success">启用</span>{% else %}<span class="badge badge-unknown">停用</span>{% endif %}
+        </td>
+        <td>
+          <div class="actions">
+            <form method="post" action="{{ url_for('tasks.run_view', task_id=task.id) }}">
+              <button class="btn btn-sm btn-primary" type="submit">立即备份</button>
+            </form>
+            <a class="btn btn-sm" href="{{ url_for('tasks.edit_view', task_id=task.id) }}">编辑</a>
+            <form method="post" action="{{ url_for('tasks.toggle_view', task_id=task.id) }}">
+              <button class="btn btn-sm" type="submit">{{ '停用' if task.enabled else '启用' }}</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">暂无备份任务</div>
+  {% endif %}
+</div>
+{% endblock %}

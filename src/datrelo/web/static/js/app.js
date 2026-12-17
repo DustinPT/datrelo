@@ -1,0 +1,33 @@
+// Datrelo 前端增强脚本：用于按脚本版本切换参数表单区块。
+
+function setupVersionToggle() {
+  const select = document.getElementById('script_version_id');
+  const container = document.getElementById('version-blocks');
+  if (!select || !container) {
+    return;
+  }
+  const update = () => {
+    const current = select.value;
+    container.querySelectorAll('[data-version-block]').forEach((block) => {
+      const active = block.getAttribute('data-version-block') === current;
+      block.hidden = !active;
+      block.querySelectorAll('input, select, textarea').forEach((el) => {
+        el.disabled = !active;
+      });
+    });
+  };
+  select.addEventListener('change', update);
+  update();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  setupVersionToggle();
+
+  document.querySelectorAll('[data-confirm]').forEach((el) => {
+    el.addEventListener('submit', (event) => {
+      if (!window.confirm(el.getAttribute('data-confirm'))) {
+        event.preventDefault();
+      }
+    });
+  });
+});

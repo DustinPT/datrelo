@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% import "_macros.html" as macros %}
+{% block title %}{{ task.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ task.name }}</h1>
+    <div class="sub">{{ '目录备份任务' if task.task_type == 'directory' else '软件数据备份任务' }}</div>
+  </div>
+  <div class="actions">
+    <form method="post" action="{{ url_for('tasks.run_view', task_id=task.id) }}">
+      <button class="btn btn-primary" type="submit">立即备份</button>
+    </form>
+    <a class="btn" href="{{ url_for('tasks.edit_view', task_id=task.id) }}">编辑</a>
+    <form method="post" action="{{ url_for('tasks.toggle_view', task_id=task.id) }}">
+      <button class="btn" type="submit">{{ '停用' if task.enabled else '启用' }}</button>
+    </form>
+    {% if task.task_type == 'directory' %}
+    <a class="btn" href="{{ url_for('restore.directory_view', task_id=task.id) }}">恢复</a>
+    {% else %}
+    <a class="btn" href="{{ url_for('restore.software_task_view', task_id=task.id) }}">恢复</a>
+    {% endif %}
+    <form method="post" action="{{ url_for('tasks.delete_view', task_id=task.id) }}" data-confirm="确认删除该任务？">
+      <button class="btn btn-danger" type="submit">删除</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h2>任务配置</h2>
+  <dl class="kv">
+    <dt>状态</dt><dd>{% if task.enabled %}<span class="badge badge-success">启用</span>{% else %}<span class="badge badge-unknown">停用</span>{% endif %}</dd>
+    <dt>存储配置</dt><dd>{{ task.storage_name or '-' }}</dd>
+    <dt>远端目标路径</dt><dd class="mono">{{ task.remote_path }}</dd>
+    <dt>定时执行</dt><dd class="mono">{{ task.schedule_cron or '仅手动执行' }}</dd>
+    {% if task.task_type == 'directory' %}
+    <dt>本地源目录</dt><dd class="mono">{{ task.source_dir }}</dd>
+    <dt>读取 .gitignore</dt><dd>{{ '是' if task.use_gitignore else '否' }}</dd>
+    <dt>Include Pattern</dt><dd class="mono">{{ task.include_patterns or '-' }}</dd>
+    <dt>Exclude Pattern</dt><dd class="mono">{{ task.exclude_patterns or '-' }}</dd>
+    {% else %}
+    <dt>脚本版本</dt><dd>{% if version %}{{ version.script_id }} / v{{ version.version }}{% else %}-{% endif %}</dd>
+    <dt>保留备份数量</dt><dd>{{ task.retention_count }}（0 表示不自动清理）</dd>
+    <dt>备份参数</dt><dd class="mono">{{ params }}</dd>
+    {% endif %}
+  </dl>
+</div>
+
+{% if task.task_type == 'software' %}
+<div class="card">
+  <h2>成功备份历史（{{ backups|length }}）</h2>
+  {% if backups %}
+  <table>
+    <thead><tr><th>备份 ID</th><th>时间</th><th>文件数</th><th>总大小</th><th>远端前缀</th><th></th></tr></thead>
+    <tbody>
+      {% for backup in backups %}
+      <tr>
+        <td>{{ backup.id }}</td>
+        <td class="muted">{{ backup.created_at|fmt_time }}</td>
+        <td>{{ backup.file_count }}</td>
+        <td>{{ backup.total_size|fmt_size }}</td>
+        <td class="mono">{{ backup.remote_prefix }}</td>
+        <td><a href="{{ url_for('restore.software_backup_view', backup_id=backup.id) }}">恢复此备份</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">暂无成功备份</div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>执行历史</h2>
+  {% if runs %}
+  <table>
+    <thead><tr><th>操作</th><th>触发</th><th>状态</th><th>开始时间</th><th>耗时</th><th></th></tr></thead>
+    <tbody>
+      {% for run in runs %}
+      <tr>
+        <td>{{ '恢复' if run.run_type == 'restore' else '备份' }}</td>
+        <td class="muted">{{ '定时' if run.trigger_type == 'schedule' else '手动' }}</td>
+        <td>{{ macros.status_badge(run.status) }}</td>
+        <td class="muted">{{ run.started_at|fmt_time }}</td>
+        <td class="muted">{{ run.duration_ms|fmt_duration }}</td>
+        <td><a href="{{ url_for('runs.detail_view', run_id=run.id) }}">查看</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">暂无执行记录</div>
+  {% endif %}
+</div>
+{% endblock %}

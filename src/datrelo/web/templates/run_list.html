@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "_macros.html" as macros %}
+{% block title %}执行记录{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>执行记录</h1>
+    <div class="sub">查看备份与恢复的状态、时间、日志和错误信息</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="actions" style="margin-bottom:12px">
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'all' }}" href="{{ url_for('runs.list_view', status='all') }}">全部</a>
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'running' }}" href="{{ url_for('runs.list_view', status='running') }}">执行中</a>
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'success' }}" href="{{ url_for('runs.list_view', status='success') }}">成功</a>
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'failed' }}" href="{{ url_for('runs.list_view', status='failed') }}">失败</a>
+  </div>
+  {% if runs %}
+  <table>
+    <thead><tr><th>ID</th><th>任务</th><th>操作</th><th>触发</th><th>状态</th><th>阶段</th><th>开始时间</th><th>耗时</th><th></th></tr></thead>
+    <tbody>
+      {% for run in runs %}
+      <tr>
+        <td>{{ run.id }}</td>
+        <td>{{ run.task_name or '-' }}</td>
+        <td>{{ '目录' if run.task_type == 'directory' else '软件' }}{{ '恢复' if run.run_type == 'restore' else '备份' }}</td>
+        <td class="muted">{{ '定时' if run.trigger_type == 'schedule' else '手动' }}</td>
+        <td>{{ macros.status_badge(run.status) }}</td>
+        <td class="muted">{{ run.stage or '-' }}</td>
+        <td class="muted">{{ run.started_at|fmt_time }}</td>
+        <td class="muted">{{ run.duration_ms|fmt_duration }}</td>
+        <td><a href="{{ url_for('runs.detail_view', run_id=run.id) }}">查看</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">暂无执行记录</div>
+  {% endif %}
+</div>
+{% endblock %}

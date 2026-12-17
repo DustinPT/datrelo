@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}脚本管理{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>脚本管理</h1>
+    <div class="sub">上传 Python 备份脚本，系统自动解析参数模型</div>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('scripts.new_view') }}">上传脚本</a>
+</div>
+
+<div class="card">
+  {% if scripts %}
+  <table>
+    <thead><tr><th>名称</th><th>说明</th><th>最新版本</th><th>更新时间</th><th></th></tr></thead>
+    <tbody>
+      {% for script in scripts %}
+      <tr>
+        <td>{{ script.name }}</td>
+        <td class="muted">{{ script.description or '-' }}</td>
+        <td>v{{ script.latest_version or 1 }}</td>
+        <td class="muted">{{ script.updated_at|fmt_time }}</td>
+        <td><a href="{{ url_for('scripts.detail_view', script_id=script.id) }}">查看</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">暂无脚本，请先上传</div>
+  {% endif %}
+</div>
+{% endblock %}

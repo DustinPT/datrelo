@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}上传脚本{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>上传 Python 脚本</h1>
+  <a class="btn" href="{{ url_for('scripts.list_view') }}">返回列表</a>
+</div>
+
+<div class="warn-box">
+  脚本属于可执行代码，将在本机以应用运行账户权限执行。请确认脚本来源可信后再上传。
+</div>
+
+<div class="card">
+  <form method="post" enctype="multipart/form-data">
+    <div class="field">
+      <label for="name">脚本名称 <span class="req">*</span></label>
+      <input type="text" id="name" name="name" value="{{ values.name }}" required>
+    </div>
+    <div class="field">
+      <label for="description">说明</label>
+      <input type="text" id="description" name="description" value="{{ values.description }}">
+    </div>
+    <div class="field">
+      <label for="file">脚本文件（.py）<span class="req">*</span></label>
+      <input type="file" id="file" name="file" accept=".py" required>
+      <p class="hint">上传后系统将执行 <code>python backup.py --schema</code> 校验参数模型，必须同时定义 backup 和 restore 两组参数。</p>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">上传并校验</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

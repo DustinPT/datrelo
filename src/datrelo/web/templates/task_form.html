@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% import "_macros.html" as macros %}
+{% block title %}{{ '编辑任务' if mode == 'edit' else '新建任务' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>
+    {{ '编辑' if mode == 'edit' else '新建' }}{{ '目录备份' if task_type == 'directory' else '软件备份' }}任务
+  </h1>
+  <a class="btn" href="{{ url_for('tasks.list_view') }}">返回列表</a>
+</div>
+
+<form method="post">
+<div class="card">
+  <h2>基础配置</h2>
+  <div class="field">
+    <label for="name">任务名称 <span class="req">*</span></label>
+    <input type="text" id="name" name="name" value="{{ values.name }}" required>
+  </div>
+  <div class="field">
+    <label for="storage_config_id">存储配置 <span class="req">*</span></label>
+    <select id="storage_config_id" name="storage_config_id" required>
+      <option value="">请选择</option>
+      {% for storage in storages %}
+      <option value="{{ storage.id }}" {% if values.storage_config_id|string == storage.id|string %}selected{% endif %}>{{ storage.name }}（{{ storage.bucket }}）</option>
+      {% endfor %}
+    </select>
+    {% if not storages %}<p class="hint">尚未配置存储，请先前往「存储管理」添加。</p>{% endif %}
+  </div>
+  <div class="field">
+    <label for="remote_path">远端目标路径 <span class="req">*</span></label>
+    <input type="text" id="remote_path" name="remote_path" value="{{ values.remote_path }}" required placeholder="如 backup/documents">
+    <p class="hint">每个任务应使用独立的远端路径，避免相互覆盖。</p>
+  </div>
+  <div class="field">
+    <label for="schedule_cron">定时执行（cron 表达式）</label>
+    <input type="text" id="schedule_cron" name="schedule_cron" value="{{ values.schedule_cron }}" placeholder="分 时 日 月 周，如 0 3 * * *">
+    <p class="hint">留空表示仅手动执行。</p>
+  </div>
+  <div class="field">
+    <label class="checkbox"><input type="checkbox" name="enabled" value="1" {% if values.enabled %}checked{% endif %}> <span>启用任务</span></label>
+  </div>
+</div>
+
+{% if task_type == 'directory' %}
+<div class="card">
+  <h2>目录配置</h2>
+  <div class="field">
+    <label for="source_dir">本地源目录 <span class="req">*</span></label>
+    <input type="text" id="source_dir" name="source_dir" value="{{ values.source_dir }}" required placeholder="/Users/name/Documents">
+  </div>
+  <div class="field">
+    <label class="checkbox"><input type="checkbox" name="use_gitignore" value="1" {% if values.use_gitignore %}checked{% endif %}> <span>读取 .gitignore 规则</span></label>
+  </div>
+  <div class="field">
+    <label for="include_patterns">Include Pattern</label>
+    <textarea id="include_patterns" name="include_patterns" placeholder="每行一个，如 **/*.md">{{ values.include_patterns }}</textarea>
+    <p class="hint">非空时，仅同步匹配任一规则的文件。</p>
+  </div>
+  <div class="field">
+    <label for="exclude_patterns">Exclude Pattern</label>
+    <textarea id="exclude_patterns" name="exclude_patterns" placeholder="每行一个，如 node_modules/">{{ values.exclude_patterns }}</textarea>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <h2>脚本与备份参数</h2>
+  <div class="field">
+    <label for="script_version_id">备份脚本版本 <span class="req">*</span></label>
+    <select id="script_version_id" name="script_version_id" required>
+      <option value="">请选择</option>
+      {% for option in version_options %}
+      <option value="{{ option.version_id }}" {% if values.script_version_id|string == option.version_id|string %}selected{% endif %}>{{ option.label }}</option>
+      {% endfor %}
+    </select>
+    {% if not version_options %}<p class="hint">尚未上传脚本，请先前往「脚本管理」上传。</p>{% endif %}
+  </div>
+  <div id="version-blocks">
+    {% for option in version_options %}
+    <div data-version-block="{{ option.version_id }}" hidden>
+      {% if option.fields %}
+        {{ macros.param_fields(option.fields, param_values) }}
+      {% else %}
+        <p class="hint">该脚本版本无需备份参数。</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="field">
+    <label for="retention_count">保留备份数量</label>
+    <input type="number" id="retention_count" name="retention_count" min="0" value="{{ values.retention_count }}">
+    <p class="hint">仅统计成功备份，0 表示不自动清理。</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="form-actions">
+  <button class="btn btn-primary" type="submit">{{ '保存修改' if mode == 'edit' else '创建任务' }}</button>
+  <a class="btn" href="{{ url_for('tasks.list_view') }}">取消</a>
+</div>
+</form>
+{% endblock %}

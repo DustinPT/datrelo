@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% import "_macros.html" as macros %}
+{% block title %}执行详情 {{ run.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>执行详情 #{{ run.id }}</h1>
+    <div class="sub">
+      {{ run.task_name or '-' }} ·
+      {{ '目录' if run.task_type == 'directory' else '软件' }}{{ '恢复' if run.run_type == 'restore' else '备份' }} ·
+      {{ macros.status_badge(run.status) }}
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('runs.list_view') }}">返回列表</a>
+    {% if run.log_path %}<a class="btn" href="{{ url_for('runs.log_view', run_id=run.id) }}" target="_blank">原始日志</a>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>执行信息</h2>
+  <dl class="kv">
+    <dt>状态</dt><dd>{{ macros.status_badge(run.status) }}</dd>
+    <dt>触发方式</dt><dd>{{ '定时' if run.trigger_type == 'schedule' else '手动' }}</dd>
+    <dt>阶段</dt><dd class="mono">{{ run.stage or '-' }}</dd>
+    <dt>开始时间</dt><dd>{{ run.started_at|fmt_time }}</dd>
+    <dt>结束时间</dt><dd>{{ run.finished_at|fmt_time }}</dd>
+    <dt>耗时</dt><dd>{{ run.duration_ms|fmt_duration }}</dd>
+    {% if run.restore_target %}<dt>恢复目标</dt><dd class="mono">{{ run.restore_target }}</dd>{% endif %}
+    {% if run.restore_backup_id %}<dt>恢复备份</dt><dd>#{{ run.restore_backup_id }}</dd>{% endif %}
+    {% if run.error_stage %}<dt>失败阶段</dt><dd class="muted">{{ run.error_stage }}</dd>{% endif %}
+    {% if run.error_message %}<dt>错误信息</dt><dd class="muted">{{ run.error_message }}</dd>{% endif %}
+    {% if run.summary %}<dt>结果摘要</dt><dd class="mono">{{ run.summary }}</dd>{% endif %}
+  </dl>
+</div>
+
+{% if files %}
+<div class="card">
+  <h2>文件清单（{{ files|length }}）</h2>
+  <table>
+    <thead><tr><th>相对路径</th><th>操作</th><th>大小</th></tr></thead>
+    <tbody>
+      {% for file in files %}
+      <tr>
+        <td class="mono">{{ file.rel_path }}</td>
+        <td>{{ file.action }}</td>
+        <td class="muted">{{ file.size|fmt_size }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>执行日志</h2>
+  {% if log_lines %}
+  <div class="log">{% for line in log_lines %}{{ line }}
+{% endfor %}</div>
+  {% else %}
+  <div class="empty">暂无日志</div>
+  {% endif %}
+</div>
+{% endblock %}

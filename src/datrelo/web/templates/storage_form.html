@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑存储配置' if mode == 'edit' else '新建存储配置' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ '编辑存储配置' if mode == 'edit' else '新建存储配置' }}</h1>
+  <a class="btn" href="{{ url_for('storage.list_view') }}">返回列表</a>
+</div>
+
+<div class="card">
+  <form method="post">
+    <div class="field">
+      <label for="name">名称 <span class="req">*</span></label>
+      <input type="text" id="name" name="name" value="{{ values.name }}" required>
+    </div>
+    <div class="field">
+      <label for="endpoint">Endpoint</label>
+      <input type="text" id="endpoint" name="endpoint" value="{{ values.endpoint }}" placeholder="如 http://127.0.0.1:9000">
+      <p class="hint">S3 兼容存储的访问地址，留空表示使用 AWS 默认地址。</p>
+    </div>
+    <div class="field">
+      <label for="region">Region</label>
+      <input type="text" id="region" name="region" value="{{ values.region }}" placeholder="如 us-east-1">
+    </div>
+    <div class="field">
+      <label for="bucket">Bucket <span class="req">*</span></label>
+      <input type="text" id="bucket" name="bucket" value="{{ values.bucket }}" required>
+    </div>
+    <div class="field">
+      <label for="access_key">Access Key <span class="req">*</span></label>
+      <input type="text" id="access_key" name="access_key" value="{{ values.access_key }}" required>
+    </div>
+    <div class="field">
+      <label for="secret_key">Secret Key {% if mode == 'create' %}<span class="req">*</span>{% endif %}</label>
+      <input type="password" id="secret_key" name="secret_key" value="" {% if mode == 'create' %}required{% endif %}>
+      {% if mode == 'edit' %}<p class="hint">留空表示保持原 Secret Key 不变。</p>{% endif %}
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" name="action" value="save">保存</button>
+      <button class="btn" type="submit" name="action" value="test">测试连接</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

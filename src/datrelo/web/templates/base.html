@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Datrelo{% endblock %} · Datrelo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('dashboard.index') }}">Datrelo</a>
+  <nav class="nav">
+    <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if request.endpoint == 'dashboard.index' }}">总览</a>
+    <a href="{{ url_for('tasks.list_view') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('tasks.') }}">备份任务</a>
+    <a href="{{ url_for('restore.index') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('restore.') }}">恢复操作</a>
+    <a href="{{ url_for('scripts.list_view') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('scripts.') }}">脚本管理</a>
+    <a href="{{ url_for('storage.list_view') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('storage.') }}">存储管理</a>
+    <a href="{{ url_for('runs.list_view') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('runs.') }}">执行记录</a>
+  </nav>
+</header>
+<main class="container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
