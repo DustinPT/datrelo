@@ -55,10 +55,17 @@
     <label for="include_patterns">Include Pattern</label>
     <textarea id="include_patterns" name="include_patterns" placeholder="每行一个，如 **/*.md">{{ values.include_patterns }}</textarea>
     <p class="hint">非空时，仅同步匹配任一规则的文件。</p>
+    <p class="hint">语法与 <code>.gitignore</code> 基本一致：每行一条，按源目录相对路径匹配；<code>*</code> 匹配单层路径片段，<code>**</code> 可跨目录匹配，目录规则建议以 <code>/</code> 结尾，如 <code>docs/**/*.md</code>、<code>assets/</code>；空行和以 <code>#</code> 开头的行会被忽略。</p>
   </div>
   <div class="field">
     <label for="exclude_patterns">Exclude Pattern</label>
     <textarea id="exclude_patterns" name="exclude_patterns" placeholder="每行一个，如 node_modules/">{{ values.exclude_patterns }}</textarea>
+    {% if mode == 'create' %}
+    <p class="hint">新建任务时会预填常见系统垃圾文件规则；实际生效内容以当前输入框中的规则为准。</p>
+    {% else %}
+    <p class="hint">实际生效内容以当前输入框中的规则为准；如果这里为空，则不会额外排除 <code>.DS_Store</code>、<code>Thumbs.db</code> 等文件。</p>
+    {% endif %}
+    <p class="hint">语法说明参见上方 Include Pattern。</p>
   </div>
 </div>
 {% else %}

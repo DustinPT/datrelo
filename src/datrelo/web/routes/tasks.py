@@ -13,6 +13,18 @@ from ..helpers import parse_params, services
 bp = Blueprint("tasks", __name__, url_prefix="/tasks")
 
 
+DEFAULT_DIRECTORY_EXCLUDE_PATTERNS = "\n".join(
+    [
+        ".DS_Store",
+        "._*",
+        ".Spotlight-V100/",
+        ".Trashes/",
+        "Thumbs.db",
+        "desktop.ini",
+    ]
+)
+
+
 # ---- 辅助 ----
 
 def _version_options(svc) -> list[dict]:
@@ -35,6 +47,7 @@ def _version_options(svc) -> list[dict]:
 
 
 def _default_values(task_type: str) -> dict:
+    """构建任务表单默认值。"""
     values = {
         "enabled": True,
         "name": "",
@@ -48,7 +61,7 @@ def _default_values(task_type: str) -> dict:
                 "source_dir": "",
                 "use_gitignore": True,
                 "include_patterns": "",
-                "exclude_patterns": "",
+                "exclude_patterns": DEFAULT_DIRECTORY_EXCLUDE_PATTERNS,
             }
         )
     else:

@@ -56,7 +56,12 @@ CREATE TABLE IF NOT EXISTS directory_task_config (
     source_dir       TEXT NOT NULL,
     use_gitignore    INTEGER NOT NULL DEFAULT 1,
     include_patterns TEXT NOT NULL DEFAULT '',     -- 每行一个 glob
-    exclude_patterns TEXT NOT NULL DEFAULT ''
+    exclude_patterns TEXT NOT NULL DEFAULT '.DS_Store
+._*
+.Spotlight-V100/
+.Trashes/
+Thumbs.db
+desktop.ini'
 );
 
 -- 软件数据备份任务专属配置
