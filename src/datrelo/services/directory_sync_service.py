@@ -207,10 +207,35 @@ class DirectorySyncService:
 
         actions: list[dict] = []
         ledger_updates: list[dict] = []
+        current_local = self._walk_files(target, path_filter)
+        ledger = self.ctx.ledgers.load_for_task(task["id"]) if syncs_source_dir else {}
+        downloaded = 0
+        skipped = 0
 
         for rel, obj in remote_files.items():
             dest = target / rel
-            existed = dest.exists()
+            local = current_local.get(rel)
+            prev = ledger.get(rel) if syncs_source_dir else None
+            unchanged = (
+                local is not None
+                and prev is not None
+                and int(prev["size"]) == local[1]
+                and abs(float(prev["mtime"]) - local[2]) < 1e-6
+                and prev.get("remote_key") == obj.key
+                and int(obj.size) == local[1]
+                and (
+                    not obj.etag
+                    or not prev.get("content_hash")
+                    or prev.get("content_hash") == obj.etag
+                )
+            )
+            if unchanged:
+                logger.log(f"跳过下载：{rel}")
+                actions.append({"rel_path": rel, "size": int(obj.size), "action": "skipped"})
+                skipped += 1
+                continue
+
+            existed = local is not None
             logger.log(("覆盖" if existed else "下载") + f"：{rel}")
             try:
                 backend.download_file(obj.key, dest)
@@ -237,6 +262,7 @@ class DirectorySyncService:
                     "action": "overwritten" if existed else "downloaded",
                 }
             )
+            downloaded += 1
 
         local_files = self._walk_files(target, path_filter)
         removed = 0
@@ -260,10 +286,11 @@ class DirectorySyncService:
             )
 
         summary = {
-            "downloaded": len(remote_files),
+            "downloaded": downloaded,
+            "skipped": skipped,
             "removed": removed,
         }
-        logger.log(f"恢复完成：下载 {len(remote_files)}，删除本地多余文件 {removed}")
+        logger.log(f"恢复完成：下载 {downloaded}，跳过 {skipped}，删除本地多余文件 {removed}")
         return {"actions": actions, "summary": summary}
 
     @staticmethod
