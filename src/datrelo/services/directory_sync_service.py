@@ -73,6 +73,14 @@ class DirectorySyncService:
             raise RunError("config", f"源目录不存在或不是目录：{source}")
         return self._walk_files(source, path_filter)
 
+    @staticmethod
+    def _is_same_directory(left: Path, right: Path) -> bool:
+        """判断两个目录路径是否指向同一位置。"""
+        try:
+            return left.resolve() == right.resolve()
+        except OSError:
+            return left.absolute() == right.absolute()
+
     # ---- 备份 ----
 
     def run_backup(
@@ -177,6 +185,7 @@ class DirectorySyncService:
 
         path_filter = self.build_filter(task)
         target = Path(target_dir)
+        syncs_source_dir = self._is_same_directory(target, Path(task["source_dir"]))
         logger.log(f"开始目录恢复，目标目录：{target}")
         try:
             target.mkdir(parents=True, exist_ok=True)
@@ -197,6 +206,7 @@ class DirectorySyncService:
         logger.log(f"远端受管理文件数量：{len(remote_files)}")
 
         actions: list[dict] = []
+        ledger_updates: list[dict] = []
 
         for rel, obj in remote_files.items():
             dest = target / rel
@@ -206,6 +216,20 @@ class DirectorySyncService:
                 backend.download_file(obj.key, dest)
             except StorageError as exc:
                 raise RunError("download", str(exc))
+            try:
+                st = dest.stat()
+            except OSError as exc:
+                raise RunError("sync", f"读取恢复后的本地文件失败：{exc}") from exc
+            if syncs_source_dir:
+                ledger_updates.append(
+                    {
+                        "rel_path": rel,
+                        "size": st.st_size,
+                        "mtime": st.st_mtime,
+                        "content_hash": obj.etag or None,
+                        "remote_key": obj.key,
+                    }
+                )
             actions.append(
                 {
                     "rel_path": rel,
@@ -229,6 +253,11 @@ class DirectorySyncService:
             removed += 1
 
         self._prune_empty_dirs(target)
+        if syncs_source_dir:
+            self.ctx.ledgers.upsert_many(task["id"], ledger_updates)
+            self.ctx.ledgers.delete_many(
+                task["id"], [rel for rel in local_files if rel not in remote_files]
+            )
 
         summary = {
             "downloaded": len(remote_files),
