@@ -231,7 +231,6 @@ class DirectorySyncService:
             )
             if unchanged:
                 logger.log(f"跳过下载：{rel}")
-                actions.append({"rel_path": rel, "size": int(obj.size), "action": "skipped"})
                 skipped += 1
                 continue
 
