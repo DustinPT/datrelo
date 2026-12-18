@@ -20,8 +20,44 @@ function setupVersionToggle() {
   update();
 }
 
+function setupRunDetailAutoRefresh() {
+  const page = document.getElementById('run-detail-page');
+  if (!page || page.getAttribute('data-run-status') !== 'running') {
+    return;
+  }
+
+  const intervalMs = Number.parseInt(page.getAttribute('data-auto-refresh-ms') || '5000', 10);
+  const refreshDelay = Number.isFinite(intervalMs) && intervalMs > 0 ? intervalMs : 5000;
+  let timerId = null;
+
+  const scheduleRefresh = () => {
+    if (document.hidden || timerId !== null) {
+      return;
+    }
+    timerId = window.setTimeout(() => {
+      window.location.reload();
+    }, refreshDelay);
+  };
+
+  const clearRefresh = () => {
+    if (timerId === null) {
+      return;
+    }
+    window.clearTimeout(timerId);
+    timerId = null;
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    clearRefresh();
+    scheduleRefresh();
+  });
+
+  scheduleRefresh();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   setupVersionToggle();
+  setupRunDetailAutoRefresh();
 
   document.querySelectorAll('[data-confirm]').forEach((el) => {
     el.addEventListener('submit', (event) => {

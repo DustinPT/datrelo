@@ -2,13 +2,14 @@
 {% import "_macros.html" as macros %}
 {% block title %}执行详情 {{ run.id }}{% endblock %}
 {% block content %}
-<div class="page-head">
+<div class="page-head" id="run-detail-page" data-run-status="{{ run.status }}" data-auto-refresh-ms="5000">
   <div>
     <h1>执行详情 #{{ run.id }}</h1>
     <div class="sub">
       {{ run.task_name or '-' }} ·
       {{ '目录' if run.task_type == 'directory' else '软件' }}{{ '恢复' if run.run_type == 'restore' else '备份' }} ·
       {{ macros.status_badge(run.status) }}
+      {% if run.status == 'running' %} · 页面每 5 秒自动刷新{% endif %}
     </div>
   </div>
   <div class="actions">
