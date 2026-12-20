@@ -2,11 +2,11 @@
 """Datrelo 示例备份脚本。
 
 演示 Datrelo 备份脚本协议：
-- ``--schema``：向标准输出返回 JSON Schema，声明 backup 与 restore 两组参数。
+- ``--schema``：向标准输出返回 JSON Schema，必须声明 backup，restore 可选。
 - ``BACKUP_ACTION=backup``：将指定目录打包复制到 ``BACKUP_DIR``。
 - ``BACKUP_ACTION=restore``：从 ``BACKUP_DIR`` 读取产物并还原到目标目录。
 
-参数通过 ``BACKUP_CONFIG_FILE`` 指向的 JSON 文件传入。
+本示例实现了完整的恢复能力，参数通过 ``BACKUP_CONFIG_FILE`` 指向的 JSON 文件传入。
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from pathlib import Path
 SCHEMA = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
-    "required": ["backup", "restore"],
+    "required": ["backup"],
     "properties": {
         "backup": {
             "type": "object",

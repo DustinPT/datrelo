@@ -17,7 +17,7 @@
     </form>
     {% if task.task_type == 'directory' %}
     <a class="btn" href="{{ url_for('restore.directory_view', task_id=task.id) }}">恢复</a>
-    {% else %}
+    {% elif has_restore_entry %}
     <a class="btn" href="{{ url_for('restore.software_task_view', task_id=task.id) }}">恢复</a>
     {% endif %}
     <form method="post" action="{{ url_for('tasks.delete_view', task_id=task.id) }}" data-confirm="确认删除该任务？">
@@ -60,7 +60,13 @@
         <td>{{ backup.file_count }}</td>
         <td>{{ backup.total_size|fmt_size }}</td>
         <td class="mono">{{ backup.remote_prefix }}</td>
-        <td><a href="{{ url_for('restore.software_backup_view', backup_id=backup.id) }}">恢复此备份</a></td>
+        <td>
+          {% if backup.id in restorable_backup_ids %}
+          <a href="{{ url_for('restore.software_backup_view', backup_id=backup.id) }}">恢复此备份</a>
+          {% else %}
+          <span class="muted">该版本不支持恢复</span>
+          {% endif %}
+        </td>
       </tr>
       {% endfor %}
     </tbody>

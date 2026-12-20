@@ -13,6 +13,7 @@ from pathlib import Path
 from ..context import AppContext
 from ..storage import StorageBackend, StorageError, join_key, normalize_prefix
 from .errors import RunError
+from .schema_service import supports_restore
 
 # 单次日志中记录脚本输出的最大字节数
 _OUTPUT_LIMIT = 64 * 1024
@@ -154,6 +155,8 @@ class SoftwareRunService:
             raise RunError("config", f"脚本文件不存在：{script_path}")
 
         backup_params = json.loads(backup["backup_params_json"])
+        if not supports_restore(json.loads(backup["schema_snapshot"])):
+            raise RunError("config", "所选备份对应的脚本版本不支持恢复")
         prefix = normalize_prefix(backup["remote_prefix"])
 
         tmp_dir = self.ctx.config.tmp_dir / f"restore_{run_id}"

@@ -23,7 +23,9 @@ SUPPORTED_KEYWORDS = {
 }
 # 对象层允许的关键字
 OBJECT_KEYWORDS = {"type", "title", "description", "properties", "required", "additionalProperties"}
-GROUPS = ("backup", "restore")
+REQUIRED_GROUPS = ("backup",)
+OPTIONAL_GROUPS = ("restore",)
+GROUPS = REQUIRED_GROUPS + OPTIONAL_GROUPS
 
 
 class SchemaError(ValueError):
@@ -72,14 +74,43 @@ def validate_schema(schema: dict) -> None:
     if schema.get("type") not in (None, "object"):
         raise SchemaError("Schema 根节点 type 必须为 object")
 
+    props = _get_root_properties(schema)
+
+    for group in REQUIRED_GROUPS:
+        if group not in props:
+            raise SchemaError(f"Schema 必须定义 {group} 参数组")
+        _validate_group(group, props[group])
+
+    for group in OPTIONAL_GROUPS:
+        if group in props:
+            _validate_group(group, props[group])
+
+
+def has_group(schema: dict, group: str) -> bool:
+    """判断 Schema 是否声明了指定参数组。"""
+    props = _get_root_properties(schema)
+    return group in props
+
+
+def get_group_schema(schema: dict, group: str, *, required: bool = False) -> dict | None:
+    """安全读取指定参数组的 Schema。"""
+    props = _get_root_properties(schema)
+    group_schema = props.get(group)
+    if group_schema is None and required:
+        raise SchemaError(f"Schema 缺少 {group} 参数组")
+    return group_schema
+
+
+def supports_restore(schema: dict) -> bool:
+    """判断脚本是否声明了恢复能力。"""
+    return has_group(schema, "restore")
+
+
+def _get_root_properties(schema: dict) -> dict:
     props = schema.get("properties")
     if not isinstance(props, dict):
         raise SchemaError("Schema 根节点必须包含 properties")
-
-    for group in GROUPS:
-        if group not in props:
-            raise SchemaError(f"Schema 必须同时定义 {group} 参数组")
-        _validate_group(group, props[group])
+    return props
 
 
 def _validate_group(group: str, group_schema) -> None:

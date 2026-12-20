@@ -102,13 +102,13 @@ Datrelo 提供两种备份任务：目录备份和软件数据备份。两种任
 
 ### Python 备份脚本
 
-Datrelo 将备份脚本作为可复用的扩展能力。脚本同时负责备份和恢复，并通过 JSON Schema 声明两种操作所需的参数。
+Datrelo 将备份脚本作为可复用的扩展能力。脚本必须负责备份，是否支持恢复由脚本自己通过 JSON Schema 显式声明。
 
 - 一期只支持 Python 脚本，不配置脚本支持的 OS。
 - 添加脚本时，系统自动执行 `python <script.py> --schema` 获取参数模型。
-- Schema 必须同时包含 `backup` 和 `restore` 两组参数。
+- Schema 必须包含 `backup` 参数组，`restore` 参数组可选。
 - 创建备份任务时，只展示并填写 `backup` 参数。
-- 执行恢复时，只要求填写 `restore` 参数；该次备份保存的 `backup` 参数会自动与新的 `restore` 参数组合后传给脚本。
+- 只有声明了 `restore` 的备份才支持恢复；执行恢复时，只要求填写 `restore` 参数；该次备份保存的 `backup` 参数会自动与新的 `restore` 参数组合后传给脚本。
 - 脚本更新时创建新版本；历史备份记录其使用的脚本版本和备份参数，以便按原版本恢复。
 
 ### 远端存储
@@ -142,7 +142,7 @@ Datrelo 将备份脚本作为可复用的扩展能力。脚本同时负责备份
 python backup.py --schema
 ```
 
-脚本执行该命令时，必须向标准输出输出合法的 JSON Schema。标准输出只用于返回 Schema，不应混入普通日志。Schema 使用 JSON Schema Draft 2020-12，根对象包含 `backup` 和 `restore` 两组参数定义。
+脚本执行该命令时，必须向标准输出输出合法的 JSON Schema。标准输出只用于返回 Schema，不应混入普通日志。Schema 使用 JSON Schema Draft 2020-12，根对象必须包含 `backup` 参数组；`restore` 参数组可选。
 
 示例：
 
@@ -187,18 +187,18 @@ python backup.py --schema
       "additionalProperties": false
     }
   },
-  "required": ["backup", "restore"],
+  "required": ["backup"],
   "additionalProperties": false
 }
 ```
 
-系统在添加脚本时执行 `--schema`，检查命令执行结果、JSON 格式和 Schema 合法性，并保存参数模型。创建任务或发起恢复时，系统根据对应的参数模型动态生成表单。
+系统在添加脚本时执行 `--schema`，检查命令执行结果、JSON 格式和 Schema 合法性，并保存参数模型。创建任务时，系统根据 `backup` 参数模型生成表单；只有存在 `restore` 参数组的历史备份，才会在恢复入口中出现并生成恢复表单。
 
 一期优先支持常用表单参数类型：`string`、`integer`、`number`、`boolean`、`enum`，以及 `required`、`default`、`description`、数值范围和字符串长度等常用约束。复杂嵌套参数可在后续版本扩展。
 
 ### 2. 脚本执行方式
 
-备份和恢复使用同一个 Python 脚本。系统通过环境变量区分操作类型，并通过 JSON 配置文件传递参数。
+备份和恢复共用同一个 Python 脚本。系统通过环境变量区分操作类型，并通过 JSON 配置文件传递参数。
 
 | 环境变量 | 含义 |
 |---|---|
@@ -253,12 +253,12 @@ python backup.py --schema
 
 1. 用户选择一份历史备份。
 2. 系统读取该备份对应的脚本版本、Schema 和备份参数快照。
-3. 系统根据 `restore` Schema 展示恢复参数表单，用户填写恢复参数。
+3. 如果该备份声明了 `restore` 参数组，系统根据 `restore` Schema 展示恢复参数表单；若 `restore` 无字段，则可直接提交恢复。
 4. 创建临时恢复目录，将所选备份的文件下载到该目录。
 5. 将临时目录设置为 CWD，并通过 `BACKUP_DIR` 注入。
 6. 将历史备份参数与本次恢复参数组合，写入 JSON 配置文件。
 7. 设置 `BACKUP_ACTION=restore`，启动生成该备份时使用的 Python 脚本版本。
-8. 脚本执行结束后清理临时目录。
+8. 脚本执行结束后清理临时目录。未声明 `restore` 的备份不会出现在恢复入口中。
 
 ## 设计原则
 

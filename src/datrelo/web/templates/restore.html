@@ -33,20 +33,20 @@
   <h2>软件数据备份任务</h2>
   {% if software_tasks %}
   <table>
-    <thead><tr><th>名称</th><th>远端路径</th><th>成功备份数</th><th></th></tr></thead>
+    <thead><tr><th>名称</th><th>远端路径</th><th>可恢复备份数</th><th></th></tr></thead>
     <tbody>
       {% for task in software_tasks %}
       <tr>
         <td>{{ task.name }}</td>
         <td class="mono">{{ task.remote_path }}</td>
-        <td>-</td>
+        <td>{{ task.restorable_backup_count }}</td>
         <td><a href="{{ url_for('restore.software_task_view', task_id=task.id) }}">选择备份</a></td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <div class="empty">暂无软件备份任务</div>
+  <div class="empty">暂无可恢复的软件备份任务</div>
   {% endif %}
 </div>
 {% endblock %}

@@ -7,7 +7,14 @@ import uuid
 from pathlib import Path
 
 from ..context import AppContext
-from .schema_service import SchemaError, build_form_fields, fetch_schema, validate_schema
+from .schema_service import (
+    SchemaError,
+    build_form_fields,
+    fetch_schema,
+    get_group_schema,
+    supports_restore,
+    validate_schema,
+)
 
 
 class ScriptService:
@@ -102,7 +109,14 @@ class ScriptService:
 
     def form_fields(self, version: dict, group: str) -> list[dict]:
         schema = self.parse_schema(version)
-        return build_form_fields(schema["properties"][group])
+        group_schema = get_group_schema(schema, group, required=(group == "backup"))
+        if group_schema is None:
+            return []
+        return build_form_fields(group_schema)
+
+    def restore_supported(self, version: dict) -> bool:
+        """判断指定脚本版本是否声明了恢复能力。"""
+        return supports_restore(self.parse_schema(version))
 
     def version_script_path(self, version: dict) -> Path:
         return Path(version["file_path"])

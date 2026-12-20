@@ -23,7 +23,7 @@
     <div class="field">
       <label for="file">脚本文件（.py）<span class="req">*</span></label>
       <input type="file" id="file" name="file" accept=".py" required>
-      <p class="hint">上传后系统将执行 <code>python backup.py --schema</code> 校验参数模型，必须同时定义 backup 和 restore 两组参数。</p>
+      <p class="hint">上传后系统将执行 <code>python backup.py --schema</code> 校验参数模型，必须定义 backup 参数组；restore 参数组可选。</p>
     </div>
     <div class="form-actions">
       <button class="btn btn-primary" type="submit">上传并校验</button>

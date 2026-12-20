@@ -53,7 +53,9 @@
     </div>
     <div>
       <h2>恢复参数（restore）</h2>
-      {% if detail.restore_fields %}
+      {% if not detail.restore_supported %}
+      <div class="empty">该版本不支持恢复</div>
+      {% elif detail.restore_fields %}
       <table>
         <thead><tr><th>参数</th><th>类型</th><th>必填</th><th>默认值</th><th>说明</th></tr></thead>
         <tbody>
@@ -68,7 +70,7 @@
           {% endfor %}
         </tbody>
       </table>
-      {% else %}<div class="empty">无参数</div>{% endif %}
+      {% else %}<div class="empty">无需额外恢复参数</div>{% endif %}
     </div>
   </div>
 </div>

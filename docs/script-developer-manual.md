@@ -1,26 +1,26 @@
 # Datrelo 脚本开发手册
 
-本文面向为 Datrelo 编写“软件数据备份/恢复脚本”的开发人员。目标是让脚本可以直接接入 Datrelo 的脚本管理、任务创建、备份执行和恢复流程。
+本文面向为 Datrelo 编写“软件数据备份脚本”的开发人员。目标是让脚本可以直接接入 Datrelo 的脚本管理、任务创建、备份执行，以及可选的恢复流程。
 
 Datrelo 是一款面向个人电脑的轻量级数据备份与恢复工具，通过 Web 界面统一管理本地数据的备份任务，并将备份结果保存到 S3 兼容存储。它同时支持两类任务：
 
 - 目录备份：直接把本地目录同步到远端。
-- 软件数据备份：由 Python 脚本负责导出和恢复软件自身的数据，Datrelo 负责调度执行、参数管理、备份上传、历史记录保存和恢复入口。
+- 软件数据备份：由 Python 脚本负责导出软件自身的数据，并可按需声明恢复能力；Datrelo 负责调度执行、参数管理、备份上传、历史记录保存和恢复入口。
 
-这份手册聚焦第二类场景。也就是说，你编写的不是一个独立运行的完整备份系统，而是接入 Datrelo 的一个“软件备份适配器”：脚本负责理解目标软件的数据结构并完成导出/恢复，Datrelo 负责把这套能力接入统一的任务管理和备份流程。
+这份手册聚焦第二类场景。也就是说，你编写的不是一个独立运行的完整备份系统，而是接入 Datrelo 的一个“软件备份适配器”：脚本负责理解目标软件的数据结构并完成导出，并可在需要时补充恢复实现；Datrelo 负责把这套能力接入统一的任务管理和备份流程。
 
 ## 1. 你需要实现什么
 
-每个 Datrelo 脚本都是一个单独的 Python 文件，同时承担两件事：
+每个 Datrelo 脚本都是一个单独的 Python 文件，至少需要承担以下职责：
 
 1. 响应 `--schema`，向标准输出返回参数模型。
-2. 根据运行时环境变量执行 `backup` 或 `restore`。
+2. 根据运行时环境变量执行 `backup`，以及可选的 `restore`。
 
 最小行为要求：
 
 - `python your_script.py --schema` 返回合法 JSON Schema，退出码为 `0`。
 - 备份时把产物写入 `BACKUP_DIR`。
-- 恢复时从 `BACKUP_DIR` 读取已下载的备份文件并执行恢复。
+- 如果脚本声明了恢复能力，恢复时从 `BACKUP_DIR` 读取已下载的备份文件并执行恢复。
 - 成功返回 `0`，失败返回非 `0`。
 
 参考实现：[`examples/sample_backup.py`](file:///Users/wengjing/vscode/datrelo/examples/sample_backup.py)
@@ -55,9 +55,9 @@ python your_script.py --schema
 
 注意：系统只上传文件，不上传空目录占位。因此需要保留目录结构时，应至少让目录中存在实际文件。
 
-### 2.3 执行恢复
+### 2.3 执行恢复（可选）
 
-恢复时，Datrelo 会：
+只有在脚本 Schema 声明了 `restore` 参数组时，Datrelo 才会提供恢复入口。恢复时，Datrelo 会：
 
 1. 下载选定历史备份中的全部文件到临时目录。
 2. 将“历史备份时的 backup 参数”和“本次填写的 restore 参数”合并写入配置文件。
@@ -86,7 +86,7 @@ python your_script.py --schema
 
 ### 3.2 根结构
 
-根节点必须是对象，并同时定义 `backup` 和 `restore` 两个参数组。
+根节点必须是对象，并定义 `backup` 参数组。`restore` 参数组可选；如果脚本不支持恢复，可以完全省略。
 
 推荐模板：
 
@@ -94,18 +94,11 @@ python your_script.py --schema
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["backup", "restore"],
+  "required": ["backup"],
   "properties": {
     "backup": {
       "type": "object",
       "title": "备份参数",
-      "properties": {},
-      "required": [],
-      "additionalProperties": false
-    },
-    "restore": {
-      "type": "object",
-      "title": "恢复参数",
       "properties": {},
       "required": [],
       "additionalProperties": false
@@ -115,7 +108,7 @@ python your_script.py --schema
 }
 ```
 
-即使某一侧暂时没有参数，也必须保留该组，并提供空的 `properties`。
+如果脚本支持恢复，建议继续声明 `restore` 参数组；即使恢复阶段没有额外参数，也可以保留空的 `properties`，这样系统会把它识别为“支持恢复但无需额外恢复参数”。
 
 ### 3.3 一期支持的字段类型
 
@@ -174,7 +167,7 @@ python your_script.py --schema
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["backup", "restore"],
+  "required": ["backup"],
   "properties": {
     "backup": {
       "type": "object",
@@ -271,7 +264,7 @@ python your_script.py --schema
 
 ## 5. 建议的脚本结构
 
-建议按下面的结构组织脚本：
+建议按下面的结构组织脚本。以下示例展示的是“不提供恢复能力”的最小模板：
 
 ```python
 #!/usr/bin/env python3
@@ -285,17 +278,11 @@ from pathlib import Path
 SCHEMA = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
-    "required": ["backup", "restore"],
+    "required": ["backup"],
     "properties": {
         "backup": {
             "type": "object",
             "title": "备份参数",
-            "properties": {},
-            "additionalProperties": False,
-        },
-        "restore": {
-            "type": "object",
-            "title": "恢复参数",
             "properties": {},
             "additionalProperties": False,
         },
@@ -317,12 +304,6 @@ def run_backup(config: dict) -> int:
     return 0
 
 
-def run_restore(config: dict) -> int:
-    backup_dir = Path(os.environ["BACKUP_DIR"])
-    # 从 backup_dir 读取备份产物并恢复
-    return 0
-
-
 def main() -> int:
     if "--schema" in sys.argv:
         print(json.dumps(SCHEMA, ensure_ascii=False))
@@ -332,8 +313,6 @@ def main() -> int:
     action = os.environ.get("BACKUP_ACTION")
     if action == "backup":
         return run_backup(config)
-    if action == "restore":
-        return run_restore(config)
     print(f"未知操作: {action}", file=sys.stderr)
     return 2
 
@@ -341,6 +320,8 @@ def main() -> int:
 if __name__ == "__main__":
     raise SystemExit(main())
 ```
+
+如果你需要恢复能力，可以在 `properties` 下额外声明 `restore` 参数组，并补充 `run_restore()` 与 `action == "restore"` 分支。
 
 ## 6. 本地开发与调试
 
@@ -452,7 +433,7 @@ uv run python path/to/your_script.py
 ## 9. 上传前检查清单
 
 - [ ] `uv run python your_script.py --schema` 能成功输出合法 JSON
-- [ ] Schema 同时包含 `backup` 和 `restore`
+- [ ] Schema 至少包含 `backup`；如支持恢复，再声明 `restore`
 - [ ] 每个字段都定义了 `title`
 - [ ] 没有使用 Datrelo 一期不支持的复杂类型
 - [ ] 备份时所有产物都写入 `BACKUP_DIR`

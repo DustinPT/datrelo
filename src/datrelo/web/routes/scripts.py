@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
+from ...services import get_group_schema
 from ..helpers import services
 
 bp = Blueprint("scripts", __name__, url_prefix="/scripts")
@@ -65,13 +66,15 @@ def detail_view(script_id: int):
     version_details = []
     for version in versions:
         schema = svc.scripts.parse_schema(version)
+        restore_schema = get_group_schema(schema, "restore")
         version_details.append(
             {
                 "version": version,
                 "backup_fields": svc.scripts.form_fields(version, "backup"),
                 "restore_fields": svc.scripts.form_fields(version, "restore"),
-                "backup_schema": schema["properties"]["backup"],
-                "restore_schema": schema["properties"]["restore"],
+                "backup_schema": get_group_schema(schema, "backup", required=True),
+                "restore_schema": restore_schema,
+                "restore_supported": restore_schema is not None,
             }
         )
     return render_template(

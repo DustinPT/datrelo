@@ -7,7 +7,7 @@ import json
 from apscheduler.triggers.cron import CronTrigger
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
-from ...services import BusyError, SchemaError, validate_params
+from ...services import BusyError, SchemaError, supports_restore, validate_params
 from ..helpers import parse_params, services
 
 bp = Blueprint("tasks", __name__, url_prefix="/tasks")
@@ -139,6 +139,16 @@ def _validate_retention(values: dict) -> list[str]:
     return []
 
 
+def _restorable_backups(backups: list[dict]) -> list[dict]:
+    """筛选支持恢复的历史备份。"""
+    result: list[dict] = []
+    for backup in backups:
+        schema = json.loads(backup["schema_snapshot"])
+        if supports_restore(schema):
+            result.append(backup)
+    return result
+
+
 # ---- 视图 ----
 
 @bp.route("/")
@@ -240,11 +250,14 @@ def detail_view(task_id: int):
         backups = svc.ctx.backups.list_by_task(task_id)
         if task["script_version_id"]:
             version = svc.scripts.get_version(task["script_version_id"])
+    restorable_backups = _restorable_backups(backups) if task["task_type"] == "software" else []
     return render_template(
         "task_detail.html",
         task=task,
         runs=runs,
         backups=backups,
+        restorable_backup_ids={backup["id"] for backup in restorable_backups},
+        has_restore_entry=bool(restorable_backups),
         version=version,
         params=json.loads(task["backup_params_json"] or "{}") if task["task_type"] == "software" else {},
     )

@@ -12,6 +12,9 @@ from .schema_service import (
     SchemaError,
     build_form_fields,
     fetch_schema,
+    get_group_schema,
+    has_group,
+    supports_restore,
     validate_params,
     validate_schema,
 )
@@ -33,8 +36,11 @@ __all__ = [
     "TaskScheduler",
     "build_form_fields",
     "fetch_schema",
+    "get_group_schema",
+    "has_group",
     "mask_secret",
     "sanitize",
+    "supports_restore",
     "validate_params",
     "validate_schema",
 ]
