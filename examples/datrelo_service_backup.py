@@ -12,15 +12,19 @@
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import shutil
 import sqlite3
 import sys
+import tarfile
+import tempfile
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 EXPORT_ROOT = "datrelo_data"
+EXPORT_ARCHIVE = f"{EXPORT_ROOT}.tar.gz"
 METADATA_FILE = "metadata.json"
 
 SCHEMA = {
@@ -110,17 +114,27 @@ def _load_config() -> dict:
     return json.loads(Path(config_path).read_text(encoding="utf-8"))
 
 
-def _copy_sqlite_snapshot(source: Path, target: Path) -> None:
-    """使用 SQLite backup API 导出一致性快照，适合在线备份当前服务。"""
+def _read_sqlite_snapshot_bytes(source: Path) -> bytes:
+    """读取 SQLite 一致性快照字节，优先避免落地临时文件。"""
 
     source_conn = sqlite3.connect(f"file:{source}?mode=ro", uri=True)
     try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target_conn = sqlite3.connect(target)
+        snapshot_conn = sqlite3.connect(":memory:")
         try:
-            source_conn.backup(target_conn)
+            source_conn.backup(snapshot_conn)
+            serialize = getattr(snapshot_conn, "serialize", None)
+            if callable(serialize):
+                return serialize()
+
+            with tempfile.NamedTemporaryFile(suffix=".db") as temp_file:
+                disk_conn = sqlite3.connect(temp_file.name)
+                try:
+                    snapshot_conn.backup(disk_conn)
+                finally:
+                    disk_conn.close()
+                return Path(temp_file.name).read_bytes()
         finally:
-            target_conn.close()
+            snapshot_conn.close()
     finally:
         source_conn.close()
 
@@ -134,23 +148,26 @@ def _remove_path(path: Path) -> None:
         path.unlink()
 
 
-def _copy_tree(source: Path, target: Path, *, overwrite: bool) -> int:
-    """递归复制目录，返回实际复制的文件数量。"""
+def _add_bytes_to_tar(archive: tarfile.TarFile, arcname: str, data: bytes) -> None:
+    """将内存中的字节内容写入 tar 包。"""
 
-    target.mkdir(parents=True, exist_ok=True)
-    copied = 0
-    for path in sorted(source.rglob("*")):
-        relative = path.relative_to(source)
-        destination = target / relative
-        if path.is_dir():
-            destination.mkdir(parents=True, exist_ok=True)
-            continue
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        if destination.exists() and not overwrite:
-            continue
-        shutil.copy2(path, destination)
-        copied += 1
-    return copied
+    info = tarfile.TarInfo(name=arcname)
+    info.size = len(data)
+    info.mtime = int(datetime.now(timezone.utc).timestamp())
+    archive.addfile(info, io.BytesIO(data))
+
+
+def _archive_member_relative_path(member_name: str) -> PurePosixPath | None:
+    """返回归档内相对 EXPORT_ROOT 的安全路径。"""
+
+    path = PurePosixPath(member_name)
+    if path.is_absolute() or ".." in path.parts:
+        return None
+    if not path.parts or path.parts[0] != EXPORT_ROOT:
+        return None
+    if len(path.parts) == 1:
+        return None
+    return PurePosixPath(*path.parts[1:])
 
 
 def _write_metadata(
@@ -167,6 +184,8 @@ def _write_metadata(
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source_data_dir": str(source_data_dir),
         "export_root": EXPORT_ROOT,
+        "archive_file": EXPORT_ARCHIVE,
+        "export_format": "tar.gz",
         "task_id": os.environ.get("BACKUP_TASK_ID", ""),
         "run_id": os.environ.get("BACKUP_RUN_ID", ""),
         "backup_params": backup_params,
@@ -198,34 +217,33 @@ def _run_backup(config: dict) -> int:
     include_manifest = params.get("include_manifest", True)
 
     backup_dir = Path(os.environ["BACKUP_DIR"])
-    export_dir = backup_dir / EXPORT_ROOT
-    if export_dir.exists():
-        shutil.rmtree(export_dir)
-    export_dir.mkdir(parents=True, exist_ok=True)
+    archive_path = backup_dir / EXPORT_ARCHIVE
+    if archive_path.exists():
+        archive_path.unlink()
 
     exported_entries: list[str] = []
     skipped_entries = []
-    for entry in sorted(data_dir.iterdir(), key=lambda item: item.name):
-        if entry.name == "logs" and not include_logs:
-            skipped_entries.append(entry.name)
-            continue
-        if entry.name == "tmp" and not include_tmp:
-            skipped_entries.append(entry.name)
-            continue
+    with tarfile.open(archive_path, mode="w:gz", dereference=True) as archive:
+        for entry in sorted(data_dir.iterdir(), key=lambda item: item.name):
+            if entry.name == "logs" and not include_logs:
+                skipped_entries.append(entry.name)
+                continue
+            if entry.name == "tmp" and not include_tmp:
+                skipped_entries.append(entry.name)
+                continue
 
-        destination = export_dir / entry.name
-        if entry.name == "datrelo.db":
-            _copy_sqlite_snapshot(entry, destination)
-            exported_entries.append(entry.name)
-            continue
-        if entry.is_dir():
-            _copy_tree(entry, destination, overwrite=True)
-            exported_entries.append(entry.name)
-            continue
-        if entry.is_file():
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(entry, destination)
-            exported_entries.append(entry.name)
+            arcname = f"{EXPORT_ROOT}/{entry.name}"
+            if entry.name == "datrelo.db":
+                _add_bytes_to_tar(
+                    archive,
+                    arcname,
+                    _read_sqlite_snapshot_bytes(entry),
+                )
+                exported_entries.append(entry.name)
+                continue
+            if entry.is_dir() or entry.is_file():
+                archive.add(entry, arcname=arcname, recursive=True)
+                exported_entries.append(entry.name)
 
     if include_manifest:
         _write_metadata(
@@ -237,10 +255,61 @@ def _run_backup(config: dict) -> int:
         )
 
     print(
-        f"已导出 Datrelo 数据目录 {data_dir} 到 {export_dir}，"
+        f"已导出 Datrelo 数据目录 {data_dir} 到 {archive_path}，"
         f"包含 {len(exported_entries)} 个顶层条目"
     )
     return 0
+
+
+def _restore_from_archive(
+    archive_path: Path,
+    *,
+    target_data_dir: Path,
+    overwrite: bool,
+    replace_existing_entries: bool,
+    restore_logs: bool,
+    restore_tmp: bool,
+) -> int:
+    """从压缩归档恢复数据目录。"""
+
+    restored_files = 0
+    removed_entries: set[str] = set()
+    with tarfile.open(archive_path, mode="r:*") as archive:
+        for member in archive.getmembers():
+            relative = _archive_member_relative_path(member.name)
+            if relative is None:
+                continue
+
+            top_level_name = relative.parts[0]
+            if top_level_name == "logs" and not restore_logs:
+                continue
+            if top_level_name == "tmp" and not restore_tmp:
+                continue
+
+            top_level_path = target_data_dir / top_level_name
+            if replace_existing_entries and top_level_name not in removed_entries:
+                if top_level_path.exists() or top_level_path.is_symlink():
+                    _remove_path(top_level_path)
+                removed_entries.add(top_level_name)
+
+            destination = target_data_dir.joinpath(*relative.parts)
+            if member.isdir():
+                destination.mkdir(parents=True, exist_ok=True)
+                continue
+            if not member.isfile():
+                continue
+
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if destination.exists() and not overwrite:
+                continue
+
+            extracted = archive.extractfile(member)
+            if extracted is None:
+                continue
+            with extracted, destination.open("wb") as output:
+                shutil.copyfileobj(extracted, output)
+            restored_files += 1
+    return restored_files
 
 
 def _run_restore(config: dict) -> int:
@@ -254,32 +323,20 @@ def _run_restore(config: dict) -> int:
     restore_tmp = params.get("restore_tmp", False)
 
     backup_dir = Path(os.environ["BACKUP_DIR"])
-    export_dir = backup_dir / EXPORT_ROOT
-    if not export_dir.is_dir():
-        print(f"备份目录中未找到导出数据：{export_dir}", file=sys.stderr)
+    archive_path = backup_dir / EXPORT_ARCHIVE
+    if not archive_path.is_file():
+        print(f"备份目录中未找到导出压缩包：{archive_path}", file=sys.stderr)
         return 1
 
     target_data_dir.mkdir(parents=True, exist_ok=True)
-    restored_files = 0
-    for entry in sorted(export_dir.iterdir(), key=lambda item: item.name):
-        if entry.name == "logs" and not restore_logs:
-            continue
-        if entry.name == "tmp" and not restore_tmp:
-            continue
-
-        destination = target_data_dir / entry.name
-        if replace_existing_entries and destination.exists():
-            _remove_path(destination)
-
-        if entry.is_dir():
-            restored_files += _copy_tree(entry, destination, overwrite=overwrite)
-            continue
-
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        if destination.exists() and not overwrite:
-            continue
-        shutil.copy2(entry, destination)
-        restored_files += 1
+    restored_files = _restore_from_archive(
+        archive_path,
+        target_data_dir=target_data_dir,
+        overwrite=overwrite,
+        replace_existing_entries=replace_existing_entries,
+        restore_logs=restore_logs,
+        restore_tmp=restore_tmp,
+    )
 
     print(f"已恢复 {restored_files} 个文件到 {target_data_dir}")
     return 0
