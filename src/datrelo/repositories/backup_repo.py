@@ -50,13 +50,38 @@ class BackupRepo(BaseRepo):
             ).fetchone()
         return row_to_dict(row)
 
-    def list_by_task(self, task_id: int) -> list[dict]:
+    def list_by_task(
+        self, task_id: int, limit: int | None = None, offset: int = 0
+    ) -> list[dict]:
+        sql = "SELECT * FROM software_backup WHERE task_id = ? ORDER BY created_at DESC, id DESC"
+        params: list = [task_id]
+        if limit is not None:
+            sql += " LIMIT ? OFFSET ?"
+            params.extend([limit, offset])
         with self.conn() as conn:
-            rows = conn.execute(
-                "SELECT * FROM software_backup WHERE task_id = ? ORDER BY created_at DESC, id DESC",
-                (task_id,),
-            ).fetchall()
+            rows = conn.execute(sql, params).fetchall()
         return [row_to_dict(row) for row in rows]
+
+    def count_by_task(self, task_id: int) -> int:
+        with self.conn() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS n FROM software_backup WHERE task_id = ?", (task_id,)
+            ).fetchone()
+        return int(row["n"])
+
+    def has_restorable(self, task_id: int) -> bool:
+        """判断任务的备份中是否存在声明了 restore 参数组的记录。"""
+        with self.conn() as conn:
+            row = conn.execute(
+                """
+                SELECT 1 FROM software_backup
+                WHERE task_id = ?
+                  AND json_extract(schema_snapshot, '$.properties.restore') IS NOT NULL
+                LIMIT 1
+                """,
+                (task_id,),
+            ).fetchone()
+        return row is not None
 
     def list_all(self, limit: int = 200) -> list[dict]:
         with self.conn() as conn:

@@ -109,21 +109,46 @@ class RunRepo(BaseRepo):
             ).fetchone()
         return row_to_dict(row)
 
-    def list_runs(self, task_id: int | None = None, limit: int = 100) -> list[dict]:
-        sql = """
+    @staticmethod
+    def _run_filters(task_id: int | None, status: str | None) -> tuple[str, list]:
+        """构造执行记录查询的 WHERE 子句与参数。"""
+        clauses: list[str] = []
+        params: list = []
+        if task_id is not None:
+            clauses.append("r.task_id = ?")
+            params.append(task_id)
+        if status is not None:
+            clauses.append("r.status = ?")
+            params.append(status)
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+        return where, params
+
+    def list_runs(
+        self,
+        task_id: int | None = None,
+        limit: int = 100,
+        offset: int = 0,
+        status: str | None = None,
+    ) -> list[dict]:
+        where, params = self._run_filters(task_id, status)
+        sql = f"""
             SELECT r.*, t.name AS task_name
             FROM run_record r
             LEFT JOIN task t ON t.id = r.task_id
+            {where}
+            ORDER BY r.started_at DESC, r.id DESC LIMIT ? OFFSET ?
         """
-        params: list = []
-        if task_id is not None:
-            sql += " WHERE r.task_id = ?"
-            params.append(task_id)
-        sql += " ORDER BY r.started_at DESC, r.id DESC LIMIT ?"
-        params.append(limit)
+        params.extend([limit, offset])
         with self.conn() as conn:
             rows = conn.execute(sql, params).fetchall()
         return [row_to_dict(row) for row in rows]
+
+    def count_runs(self, task_id: int | None = None, status: str | None = None) -> int:
+        """统计符合条件的执行记录总数（用于分页）。"""
+        where, params = self._run_filters(task_id, status)
+        with self.conn() as conn:
+            row = conn.execute(f"SELECT COUNT(*) AS n FROM run_record r{where}", params).fetchone()
+        return int(row["n"])
 
     def has_active_run(self, task_id: int) -> bool:
         """判断任务是否存在活动中的执行（排队中或执行中）。"""
@@ -185,11 +210,11 @@ class RunRepo(BaseRepo):
                 rows,
             )
 
-    def list_files(self, run_id: int, limit: int = 2000) -> list[dict]:
+    def list_files(self, run_id: int, limit: int = 2000, offset: int = 0) -> list[dict]:
         with self.conn() as conn:
             rows = conn.execute(
-                "SELECT * FROM run_file WHERE run_id = ? ORDER BY id LIMIT ?",
-                (run_id, limit),
+                "SELECT * FROM run_file WHERE run_id = ? ORDER BY id LIMIT ? OFFSET ?",
+                (run_id, limit, offset),
             ).fetchall()
         return [row_to_dict(row) for row in rows]
 

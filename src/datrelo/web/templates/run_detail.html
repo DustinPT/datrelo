@@ -37,7 +37,7 @@
 
 {% if files %}
 <div class="card">
-  <h2>文件清单（{{ files|length }}）</h2>
+  <h2>文件清单（{{ files_total }}）</h2>
   <table>
     <thead><tr><th>相对路径</th><th>操作</th><th>大小</th></tr></thead>
     <tbody>
@@ -50,6 +50,7 @@
       {% endfor %}
     </tbody>
   </table>
+  {{ macros.pager('runs.detail_view', page, total_pages, files_total, {'run_id': run.id}) }}
 </div>
 {% endif %}
 

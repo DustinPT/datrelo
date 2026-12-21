@@ -40,3 +40,26 @@
 {% macro status_badge(status) %}
 <span class="badge badge-{{ status|status_class }}">{{ status|status_label }}</span>
 {% endmacro %}
+
+{# 分页控件：endpoint 为列表页端点，params 为需要保留的查询参数（不含页码），
+   page_param 指定页码参数名，便于同页存在多个列表时区分。 #}
+{% macro pager(endpoint, page, total_pages, total, params=none, page_param='page') %}
+{% set base = params or {} %}
+<div class="pager">
+  <span class="muted">共 {{ total }} 条，第 {{ page }} / {{ total_pages }} 页</span>
+  <div class="actions">
+    {% if page > 1 %}
+    {% set prev = base.copy() %}{% set _ = prev.update({page_param: page - 1}) %}
+    <a class="btn btn-sm" href="{{ url_for(endpoint, **prev) }}">上一页</a>
+    {% else %}
+    <span class="btn btn-sm disabled">上一页</span>
+    {% endif %}
+    {% if page < total_pages %}
+    {% set nxt = base.copy() %}{% set _ = nxt.update({page_param: page + 1}) %}
+    <a class="btn btn-sm" href="{{ url_for(endpoint, **nxt) }}">下一页</a>
+    {% else %}
+    <span class="btn btn-sm disabled">下一页</span>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}

@@ -122,9 +122,21 @@ tbody tr:hover { background: #fafbfd; }
 .btn-danger { color: var(--danger); border-color: #f3c0c0; }
 .btn-danger:hover { background: #fef2f2; }
 .btn-sm { padding: 3px 10px; font-size: 12px; }
+.btn.disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.disabled:hover { background: var(--panel); }
 
 .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .actions form { display: inline; }
+
+.pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  font-size: 13px;
+}
 
 form .field { margin-bottom: 14px; }
 form label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 13px; }

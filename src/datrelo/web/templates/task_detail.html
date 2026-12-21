@@ -48,7 +48,7 @@
 
 {% if task.task_type == 'software' %}
 <div class="card">
-  <h2>成功备份历史（{{ backups|length }}）</h2>
+  <h2>成功备份历史（{{ backups_total }}）</h2>
   {% if backups %}
   <table>
     <thead><tr><th>备份 ID</th><th>时间</th><th>文件数</th><th>总大小</th><th>远端前缀</th><th></th></tr></thead>
@@ -71,6 +71,7 @@
       {% endfor %}
     </tbody>
   </table>
+  {{ macros.pager('tasks.detail_view', bpage, backups_total_pages, backups_total, {'task_id': task.id, 'rpage': rpage}, 'bpage') }}
   {% else %}
   <div class="empty">暂无成功备份</div>
   {% endif %}
@@ -78,7 +79,7 @@
 {% endif %}
 
 <div class="card">
-  <h2>执行历史</h2>
+  <h2>执行历史（{{ runs_total }}）</h2>
   {% if runs %}
   <table>
     <thead><tr><th>操作</th><th>触发</th><th>状态</th><th>开始时间</th><th>耗时</th><th></th></tr></thead>
@@ -95,6 +96,7 @@
       {% endfor %}
     </tbody>
   </table>
+  {{ macros.pager('tasks.detail_view', rpage, runs_total_pages, runs_total, {'task_id': task.id, 'bpage': bpage} if task.task_type == 'software' else {'task_id': task.id}, 'rpage') }}
   {% else %}
   <div class="empty">暂无执行记录</div>
   {% endif %}

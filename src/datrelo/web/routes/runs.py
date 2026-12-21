@@ -6,7 +6,7 @@ from pathlib import Path
 
 from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
 
-from ..helpers import read_log_lines, services
+from ..helpers import PAGE_SIZE, paginate, parse_page, read_log_lines, services
 
 bp = Blueprint("runs", __name__, url_prefix="/runs")
 
@@ -19,10 +19,21 @@ def list_view():
     status = request.args.get("status", "all")
     if status not in _STATUS_FILTERS:
         status = "all"
-    runs = svc.ctx.runs.list_runs(limit=200)
-    if status != "all":
-        runs = [run for run in runs if run["status"] == status]
-    return render_template("run_list.html", runs=runs, status=status)
+    status_filter = None if status == "all" else status
+
+    total = svc.ctx.runs.count_runs(status=status_filter)
+    page, total_pages, offset = paginate(total, parse_page(request.args.get("page")))
+    runs = svc.ctx.runs.list_runs(
+        limit=PAGE_SIZE, offset=offset, status=status_filter
+    )
+    return render_template(
+        "run_list.html",
+        runs=runs,
+        status=status,
+        page=page,
+        total_pages=total_pages,
+        total=total,
+    )
 
 
 @bp.route("/<int:run_id>")
@@ -32,9 +43,19 @@ def detail_view(run_id: int):
     if run is None:
         flash("执行记录不存在", "error")
         return redirect(url_for("runs.list_view"))
-    files = svc.ctx.runs.list_files(run_id)
+    total = svc.ctx.runs.count_files(run_id)
+    page, total_pages, offset = paginate(total, parse_page(request.args.get("page")))
+    files = svc.ctx.runs.list_files(run_id, limit=PAGE_SIZE, offset=offset)
     log_lines = read_log_lines(run["log_path"], limit=800)
-    return render_template("run_detail.html", run=run, files=files, log_lines=log_lines)
+    return render_template(
+        "run_detail.html",
+        run=run,
+        files=files,
+        files_total=total,
+        page=page,
+        total_pages=total_pages,
+        log_lines=log_lines,
+    )
 
 
 @bp.route("/<int:run_id>/log")

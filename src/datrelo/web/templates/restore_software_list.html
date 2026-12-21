@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_macros.html" as macros %}
 {% block title %}选择备份{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -26,6 +27,7 @@
       {% endfor %}
     </tbody>
   </table>
+  {{ macros.pager('restore.software_task_view', page, total_pages, total, {'task_id': task.id}) }}
   {% else %}
   <div class="empty">暂无成功备份可供恢复</div>
   {% endif %}

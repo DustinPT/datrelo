@@ -36,6 +36,7 @@
       {% endfor %}
     </tbody>
   </table>
+  {{ macros.pager('runs.list_view', page, total_pages, total, {'status': status}) }}
   {% else %}
   <div class="empty">暂无执行记录</div>
   {% endif %}

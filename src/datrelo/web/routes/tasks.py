@@ -8,7 +8,7 @@ from apscheduler.triggers.cron import CronTrigger
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from ...services import BusyError, SchemaError, supports_restore, validate_params
-from ..helpers import parse_params, services
+from ..helpers import PAGE_SIZE, paginate, parse_page, parse_params, services
 
 bp = Blueprint("tasks", __name__, url_prefix="/tasks")
 
@@ -139,16 +139,6 @@ def _validate_retention(values: dict) -> list[str]:
     return []
 
 
-def _restorable_backups(backups: list[dict]) -> list[dict]:
-    """筛选支持恢复的历史备份。"""
-    result: list[dict] = []
-    for backup in backups:
-        schema = json.loads(backup["schema_snapshot"])
-        if supports_restore(schema):
-            result.append(backup)
-    return result
-
-
 # ---- 视图 ----
 
 @bp.route("/")
@@ -243,21 +233,43 @@ def detail_view(task_id: int):
         flash("任务不存在", "error")
         return redirect(url_for("tasks.list_view"))
 
-    runs = svc.ctx.runs.list_runs(task_id=task_id, limit=20)
+    runs_total = svc.ctx.runs.count_runs(task_id=task_id)
+    rpage, runs_total_pages, runs_offset = paginate(
+        runs_total, parse_page(request.args.get("rpage"))
+    )
+    runs = svc.ctx.runs.list_runs(task_id=task_id, limit=PAGE_SIZE, offset=runs_offset)
+
     backups: list[dict] = []
+    backups_total = 0
+    bpage = 1
+    backups_total_pages = 1
     version = None
+    has_restore_entry = False
     if task["task_type"] == "software":
-        backups = svc.ctx.backups.list_by_task(task_id)
+        backups_total = svc.ctx.backups.count_by_task(task_id)
+        bpage, backups_total_pages, b_offset = paginate(
+            backups_total, parse_page(request.args.get("bpage"))
+        )
+        backups = svc.ctx.backups.list_by_task(task_id, limit=PAGE_SIZE, offset=b_offset)
+        has_restore_entry = svc.ctx.backups.has_restorable(task_id)
         if task["script_version_id"]:
             version = svc.scripts.get_version(task["script_version_id"])
-    restorable_backups = _restorable_backups(backups) if task["task_type"] == "software" else []
+    restorable_backup_ids = {
+        backup["id"] for backup in backups if supports_restore(json.loads(backup["schema_snapshot"]))
+    }
     return render_template(
         "task_detail.html",
         task=task,
         runs=runs,
+        runs_total=runs_total,
+        rpage=rpage,
+        runs_total_pages=runs_total_pages,
         backups=backups,
-        restorable_backup_ids={backup["id"] for backup in restorable_backups},
-        has_restore_entry=bool(restorable_backups),
+        backups_total=backups_total,
+        bpage=bpage,
+        backups_total_pages=backups_total_pages,
+        restorable_backup_ids=restorable_backup_ids,
+        has_restore_entry=has_restore_entry,
         version=version,
         params=json.loads(task["backup_params_json"] or "{}") if task["task_type"] == "software" else {},
     )

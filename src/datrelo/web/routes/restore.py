@@ -14,7 +14,7 @@ from ...services import (
     supports_restore,
     validate_params,
 )
-from ..helpers import parse_params, services
+from ..helpers import PAGE_SIZE, paginate, parse_page, parse_params, services
 
 bp = Blueprint("restore", __name__, url_prefix="/restore")
 
@@ -90,11 +90,22 @@ def software_task_view(task_id: int):
     if task is None or task["task_type"] != "software":
         flash("软件备份任务不存在", "error")
         return redirect(url_for("restore.index"))
-    backups = _restorable_backups(svc.ctx.backups.list_by_task(task_id))
-    if not backups:
+    # 可恢复性取决于备份的 Schema 快照，需先全量筛选后再分页展示。
+    restorable = _restorable_backups(svc.ctx.backups.list_by_task(task_id))
+    total = len(restorable)
+    if total == 0:
         flash("该任务暂无可恢复的历史备份", "error")
         return redirect(url_for("restore.index"))
-    return render_template("restore_software_list.html", task=task, backups=backups)
+    page, total_pages, offset = paginate(total, parse_page(request.args.get("page")))
+    backups = restorable[offset : offset + PAGE_SIZE]
+    return render_template(
+        "restore_software_list.html",
+        task=task,
+        backups=backups,
+        total=total,
+        page=page,
+        total_pages=total_pages,
+    )
 
 
 @bp.route("/software/backup/<int:backup_id>", methods=["GET", "POST"])

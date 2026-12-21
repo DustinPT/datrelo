@@ -64,6 +64,28 @@ _STATUS_META = {
     "failed": ("失败", "failed"),
 }
 
+# 列表页默认每页条数。
+PAGE_SIZE = 50
+
+
+def parse_page(raw: str | None) -> int:
+    """解析页码参数，非法值回退到第 1 页。"""
+    try:
+        page = int(raw)
+    except (TypeError, ValueError):
+        return 1
+    return max(1, page)
+
+
+def paginate(total: int, page: int, page_size: int = PAGE_SIZE) -> tuple[int, int, int]:
+    """根据总数与页码计算分页信息。
+
+    返回 ``(校正后的页码, 总页数, 偏移量)``，页码会被限制在有效范围内。
+    """
+    total_pages = max(1, (total + page_size - 1) // page_size)
+    page = min(page, total_pages)
+    return page, total_pages, (page - 1) * page_size
+
 
 def status_label(status: str) -> str:
     return _STATUS_META.get(status, (status, "unknown"))[0]
