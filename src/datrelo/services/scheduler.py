@@ -65,7 +65,7 @@ class TaskScheduler:
     def _trigger(self, task_id: int) -> None:
         try:
             self.executor.trigger_backup(task_id, trigger_type="schedule")
-        except BusyError:
-            logger.info("任务 %s 已有执行在进行中，跳过本次调度", task_id)
+        except BusyError as exc:
+            logger.info("任务 %s 本次调度被跳过：%s", task_id, exc)
         except Exception:  # noqa: BLE001 - 记录调度异常
             logger.exception("调度触发任务 %s 失败", task_id)

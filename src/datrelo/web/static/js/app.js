@@ -22,7 +22,8 @@ function setupVersionToggle() {
 
 function setupRunDetailAutoRefresh() {
   const page = document.getElementById('run-detail-page');
-  if (!page || page.getAttribute('data-run-status') !== 'running') {
+  const status = page && page.getAttribute('data-run-status');
+  if (!page || (status !== 'running' && status !== 'queued')) {
     return;
   }
 

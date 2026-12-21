@@ -65,6 +65,7 @@ uv run datrelo --no-scheduler
 | `DATRELO_SCHEMA_TIMEOUT` | `--schema` 执行超时（秒） |
 | `DATRELO_SCRIPT_TIMEOUT` | 备份/恢复脚本执行超时（秒） |
 | `DATRELO_LOG_MAX_BYTES` | 单次执行日志大小上限（字节） |
+| `DATRELO_MAX_CONCURRENT_RUNS` | 全局并发执行上限，默认 `2`；超出上限的触发会排队等待空位 |
 
 `examples/sample_backup.py` 是一个可参考的脚本示例，演示了 `--schema` 与备份/恢复协议。
 

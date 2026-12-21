@@ -9,7 +9,7 @@
       {{ run.task_name or '-' }} ·
       {{ '目录' if run.task_type == 'directory' else '软件' }}{{ '恢复' if run.run_type == 'restore' else '备份' }} ·
       {{ macros.status_badge(run.status) }}
-      {% if run.status == 'running' %} · 页面每 5 秒自动刷新{% endif %}
+      {% if run.status in ('queued', 'running') %} · 页面每 5 秒自动刷新{% endif %}
     </div>
   </div>
   <div class="actions">

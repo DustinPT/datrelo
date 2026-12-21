@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS run_record (
     run_type          TEXT NOT NULL,               -- backup | restore
     task_type         TEXT NOT NULL,               -- directory | software
     trigger_type      TEXT NOT NULL,               -- manual | schedule
-    status            TEXT NOT NULL,               -- running | success | failed
+    status            TEXT NOT NULL,               -- queued | running | success | failed
     stage             TEXT,                        -- 最近阶段
     restore_backup_id INTEGER,                     -- 软件恢复所选的备份 ID
     restore_target    TEXT,                        -- 目录恢复目标

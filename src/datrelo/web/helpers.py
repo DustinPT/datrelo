@@ -58,6 +58,7 @@ def fmt_duration(ms: int | None) -> str:
 
 
 _STATUS_META = {
+    "queued": ("排队中", "queued"),
     "running": ("执行中", "running"),
     "success": ("成功", "success"),
     "failed": ("失败", "failed"),

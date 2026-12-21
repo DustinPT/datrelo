@@ -12,6 +12,7 @@
 <div class="card">
   <div class="actions" style="margin-bottom:12px">
     <a class="btn btn-sm {{ 'btn-primary' if status == 'all' }}" href="{{ url_for('runs.list_view', status='all') }}">全部</a>
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'queued' }}" href="{{ url_for('runs.list_view', status='queued') }}">排队中</a>
     <a class="btn btn-sm {{ 'btn-primary' if status == 'running' }}" href="{{ url_for('runs.list_view', status='running') }}">执行中</a>
     <a class="btn btn-sm {{ 'btn-primary' if status == 'success' }}" href="{{ url_for('runs.list_view', status='success') }}">成功</a>
     <a class="btn btn-sm {{ 'btn-primary' if status == 'failed' }}" href="{{ url_for('runs.list_view', status='failed') }}">失败</a>

@@ -22,6 +22,17 @@ def _default_data_dir() -> Path:
     return (Path.cwd() / "data").resolve()
 
 
+def _env_positive_int(name: str, default: int) -> int:
+    """读取正整数环境变量，非法值直接报错。"""
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    value = int(raw)
+    if value <= 0:
+        raise ValueError(f"{name} 必须是正整数")
+    return value
+
+
 class Config:
     """应用配置对象。"""
 
@@ -43,6 +54,8 @@ class Config:
         self.script_timeout = int(os.environ.get("DATRELO_SCRIPT_TIMEOUT", "3600"))
         # 单次执行日志大小上限（字节），超出后截断
         self.log_max_bytes = int(os.environ.get("DATRELO_LOG_MAX_BYTES", str(5 * 1024 * 1024)))
+        # 全局同时执行的备份/恢复任务数上限
+        self.max_concurrent_runs = _env_positive_int("DATRELO_MAX_CONCURRENT_RUNS", 2)
 
     def ensure_dirs(self) -> None:
         """确保所有受控子目录存在。"""

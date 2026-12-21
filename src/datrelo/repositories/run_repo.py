@@ -5,6 +5,9 @@ from __future__ import annotations
 from ..db import row_to_dict, utcnow_iso
 from .base import BaseRepo
 
+# 处于活动状态的执行：排队中或执行中。
+_ACTIVE_STATUS_SQL = "('running', 'queued')"
+
 
 class RunRepo(BaseRepo):
     """备份/恢复执行记录访问。"""
@@ -25,7 +28,7 @@ class RunRepo(BaseRepo):
                 INSERT INTO run_record
                     (task_id, run_type, task_type, trigger_type, status, stage,
                      restore_backup_id, restore_target, started_at)
-                VALUES (?, ?, ?, ?, 'running', 'preparing', ?, ?, ?)
+                VALUES (?, ?, ?, ?, 'queued', 'queued', ?, ?, ?)
                 """,
                 (
                     task_id,
@@ -38,6 +41,14 @@ class RunRepo(BaseRepo):
                 ),
             )
             return int(cur.lastrowid)
+
+    def mark_run_running(self, run_id: int) -> None:
+        """将排队中的执行标记为开始运行。"""
+        with self.conn() as conn:
+            conn.execute(
+                "UPDATE run_record SET status = 'running', stage = 'preparing' WHERE id = ?",
+                (run_id,),
+            )
 
     def update_run(
         self,
@@ -114,36 +125,37 @@ class RunRepo(BaseRepo):
             rows = conn.execute(sql, params).fetchall()
         return [row_to_dict(row) for row in rows]
 
-    def has_running(self, task_id: int) -> bool:
+    def has_active_run(self, task_id: int) -> bool:
+        """判断任务是否存在活动中的执行（排队中或执行中）。"""
         with self.conn() as conn:
             row = conn.execute(
-                "SELECT COUNT(*) AS n FROM run_record WHERE task_id = ? AND status = 'running'",
+                f"SELECT COUNT(*) AS n FROM run_record WHERE task_id = ? AND status IN {_ACTIVE_STATUS_SQL}",
                 (task_id,),
             ).fetchone()
         return int(row["n"]) > 0
 
     def fail_stale_running(self) -> int:
-        """将残留的 running 记录标记为失败（进程重启后不可能再有对应执行）。"""
+        """将残留的排队/运行中记录标记为失败（进程重启后不可能再有对应执行）。"""
         with self.conn() as conn:
             cur = conn.execute(
-                """
+                f"""
                 UPDATE run_record
                 SET status = 'failed', finished_at = ?, duration_ms = 0,
                     error_stage = 'unknown',
                     error_message = '应用重启，执行被中断'
-                WHERE status = 'running'
+                WHERE status IN {_ACTIVE_STATUS_SQL}
                 """,
                 (utcnow_iso(),),
             )
             return int(cur.rowcount)
 
     def is_backup_restoring(self, backup_id: int) -> bool:
-        """判断某软件备份是否正在恢复中。"""
+        """判断某软件备份是否正在恢复中（含排队中）。"""
         with self.conn() as conn:
             row = conn.execute(
-                """
+                f"""
                 SELECT COUNT(*) AS n FROM run_record
-                WHERE restore_backup_id = ? AND run_type = 'restore' AND status = 'running'
+                WHERE restore_backup_id = ? AND run_type = 'restore' AND status IN {_ACTIVE_STATUS_SQL}
                 """,
                 (backup_id,),
             ).fetchone()

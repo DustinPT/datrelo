@@ -10,7 +10,7 @@ from ..helpers import read_log_lines, services
 
 bp = Blueprint("runs", __name__, url_prefix="/runs")
 
-_STATUS_FILTERS = {"all", "running", "success", "failed"}
+_STATUS_FILTERS = {"all", "queued", "running", "success", "failed"}
 
 
 @bp.route("/")
