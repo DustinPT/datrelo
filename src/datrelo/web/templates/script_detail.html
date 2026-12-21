@@ -31,45 +31,49 @@
 {% for detail in version_details %}
 <div class="card">
   <h2>版本 v{{ detail.version.version }}　<span class="muted mono">{{ detail.version.file_path }}</span></h2>
-  <div class="grid grid-2">
-    <div>
+  <div class="grid script-detail-groups">
+    <div class="script-param-section">
       <h2>备份参数（backup）</h2>
       {% if detail.backup_fields %}
-      <table>
+      <div class="param-table-wrap">
+      <table class="param-table">
         <thead><tr><th>参数</th><th>类型</th><th>必填</th><th>默认值</th><th>说明</th></tr></thead>
         <tbody>
           {% for field in detail.backup_fields %}
           <tr>
-            <td>{{ field.title }}<div class="muted mono">{{ field.name }}</div></td>
-            <td class="mono">{{ field.type }}</td>
-            <td>{{ '是' if field.required else '否' }}</td>
-            <td class="mono">{{ field.default if field.default is not none else '-' }}</td>
-            <td class="muted">{{ field.description or '-' }}</td>
+            <td class="param-name">{{ field.title }}<div class="muted mono">{{ field.name }}</div></td>
+            <td class="mono param-type">{{ field.type }}</td>
+            <td class="param-required">{{ '是' if field.required else '否' }}</td>
+            <td class="mono param-default">{{ field.default if field.default is not none else '-' }}</td>
+            <td class="muted param-description">{{ field.description or '-' }}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
+      </div>
       {% else %}<div class="empty">无参数</div>{% endif %}
     </div>
-    <div>
+    <div class="script-param-section">
       <h2>恢复参数（restore）</h2>
       {% if not detail.restore_supported %}
       <div class="empty">该版本不支持恢复</div>
       {% elif detail.restore_fields %}
-      <table>
+      <div class="param-table-wrap">
+      <table class="param-table">
         <thead><tr><th>参数</th><th>类型</th><th>必填</th><th>默认值</th><th>说明</th></tr></thead>
         <tbody>
           {% for field in detail.restore_fields %}
           <tr>
-            <td>{{ field.title }}<div class="muted mono">{{ field.name }}</div></td>
-            <td class="mono">{{ field.type }}</td>
-            <td>{{ '是' if field.required else '否' }}</td>
-            <td class="mono">{{ field.default if field.default is not none else '-' }}</td>
-            <td class="muted">{{ field.description or '-' }}</td>
+            <td class="param-name">{{ field.title }}<div class="muted mono">{{ field.name }}</div></td>
+            <td class="mono param-type">{{ field.type }}</td>
+            <td class="param-required">{{ '是' if field.required else '否' }}</td>
+            <td class="mono param-default">{{ field.default if field.default is not none else '-' }}</td>
+            <td class="muted param-description">{{ field.description or '-' }}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
+      </div>
       {% else %}<div class="empty">无需额外恢复参数</div>{% endif %}
     </div>
   </div>

@@ -168,6 +168,56 @@ textarea { min-height: 90px; resize: vertical; font-family: ui-monospace, SFMono
   word-break: break-all;
 }
 
+.script-detail-groups {
+  grid-template-columns: 1fr;
+}
+
+.script-param-section {
+  min-width: 0;
+}
+
+.param-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.param-table {
+  table-layout: fixed;
+}
+
+.param-table th,
+.param-table td {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.param-table .param-name {
+  width: 24%;
+  min-width: 180px;
+}
+
+.param-table .param-type {
+  width: 10%;
+  white-space: nowrap;
+}
+
+.param-table .param-required {
+  width: 8%;
+  white-space: nowrap;
+}
+
+.param-table .param-default {
+  width: 18%;
+}
+
+.param-table .param-description {
+  width: 40%;
+}
+
+.param-table .mono {
+  white-space: pre-wrap;
+}
+
 .kv { display: grid; grid-template-columns: 160px 1fr; gap: 8px 16px; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; }
