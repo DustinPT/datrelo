@@ -71,6 +71,39 @@ uv run datrelo --no-scheduler
 
 面向脚本开发者的完整说明见 [`docs/script-developer-manual.md`](docs/script-developer-manual.md)。
 
+## 发版流程
+
+Datrelo 通过 Git 标签触发 GitHub Actions 自动发布到 PyPI。版本号的唯一事实源是 `pyproject.toml`；包内的 `__version__` 会在运行时动态读取包元数据，无需手动同步，因此发版只需维护一处版本号。
+
+发布新版本：
+
+```bash
+# 1. 升级版本号（会同时更新 pyproject.toml 与 uv.lock）
+uv version 0.1.12
+
+# 2. 提交版本变更
+git add pyproject.toml uv.lock
+git commit -m "chore: 发布 0.1.12"
+
+# 3. 打标签并推送（推送标签即触发发布）
+git tag v0.1.12
+git push origin main
+git push origin v0.1.12
+```
+
+推送 `v*` 标签后，[`.github/workflows/publish-pypi.yml`](.github/workflows/publish-pypi.yml) 工作流会自动执行：
+
+1. 校验标签版本与 `pyproject.toml` 中的版本一致，不一致则终止发布。
+2. 构建 sdist 与 wheel 产物。
+3. 通过 PyPI Trusted Publishing（OIDC）发布，无需配置 API Token。
+
+也可在 GitHub Actions 页面手动触发该工作流。发布进度可在 <https://github.com/DustinPT/datrelo/actions> 查看。
+
+注意事项：
+
+- 标签必须采用 `v<版本号>` 格式（如 `v0.1.12`），且与 `pyproject.toml` 中的版本严格一致。
+- PyPI 上已发布的版本号不可覆盖或复用；若发现发布内容有误，只能提升版本号后重新发布。
+
 ## 功能概览
 
 Datrelo 提供两种备份任务：目录备份和软件数据备份。两种任务共用任务调度、远端存储、执行记录和日志等基础能力，但采用不同的数据管理方式。
