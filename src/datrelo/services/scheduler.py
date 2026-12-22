@@ -43,24 +43,44 @@ class TaskScheduler:
         for task in self.ctx.tasks.list_enabled_with_schedule():
             self._add_job(task)
 
-    def _add_job(self, task: dict) -> None:
+    def sync_task(self, task_id: int) -> None:
+        """按任务当前状态增量同步单个定时作业。"""
+        task = self.ctx.tasks.get_task(task_id)
+        if task is None or not bool(task.get("enabled")):
+            self.remove_task(task_id)
+            return
+        if not self._add_job(task):
+            self.remove_task(task_id)
+
+    def remove_task(self, task_id: int) -> None:
+        """移除单个任务对应的定时作业。"""
+        job = self.scheduler.get_job(self._job_id(task_id))
+        if job is not None:
+            job.remove()
+
+    def _add_job(self, task: dict) -> bool:
         cron = (task.get("schedule_cron") or "").strip()
         if not cron:
-            return
+            return False
         try:
             trigger = CronTrigger.from_crontab(cron)
         except ValueError:
             logger.warning("任务 %s 的 cron 表达式无效：%s", task["id"], cron)
-            return
+            return False
         self.scheduler.add_job(
             self._trigger,
             trigger=trigger,
             args=[task["id"]],
-            id=f"task_{task['id']}",
+            id=self._job_id(task["id"]),
             replace_existing=True,
             max_instances=1,
             coalesce=True,
         )
+        return True
+
+    def _job_id(self, task_id: int) -> str:
+        """返回任务对应的 APScheduler 作业 ID。"""
+        return f"task_{task_id}"
 
     def _trigger(self, task_id: int) -> None:
         try:

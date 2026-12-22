@@ -203,7 +203,7 @@ def new_view():
                         backup_params_json=params_json,
                         retention_count=int(values["retention_count"] or "0"),
                     )
-                svc.scheduler.reload()
+                svc.scheduler.sync_task(task_id)
                 flash("任务已创建", "success")
                 return redirect(url_for("tasks.detail_view", task_id=task_id))
             except Exception as exc:  # noqa: BLE001
@@ -354,7 +354,7 @@ def edit_view(task_id: int):
                         backup_params_json=params_json,
                         retention_count=int(values["retention_count"] or "0"),
                     )
-                svc.scheduler.reload()
+                svc.scheduler.sync_task(task_id)
                 flash("任务已更新", "success")
                 return redirect(url_for("tasks.detail_view", task_id=task_id))
             except Exception as exc:  # noqa: BLE001
@@ -401,7 +401,7 @@ def toggle_view(task_id: int):
         return redirect(url_for("tasks.list_view"))
     new_state = not bool(task["enabled"])
     svc.ctx.tasks.set_enabled(task_id, new_state)
-    svc.scheduler.reload()
+    svc.scheduler.sync_task(task_id)
     flash("任务已启用" if new_state else "任务已停用", "success")
     return redirect(request.referrer or url_for("tasks.list_view"))
 
@@ -413,6 +413,6 @@ def delete_view(task_id: int):
         flash("任务正在执行中，无法删除", "error")
         return redirect(url_for("tasks.detail_view", task_id=task_id))
     svc.ctx.tasks.delete_task(task_id)
-    svc.scheduler.reload()
+    svc.scheduler.remove_task(task_id)
     flash("任务已删除", "success")
     return redirect(url_for("tasks.list_view"))
