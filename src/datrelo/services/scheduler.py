@@ -36,8 +36,8 @@ class TaskScheduler:
 
     def reload(self) -> None:
         """按数据库中的任务重新加载全部定时作业。"""
-        if not self.scheduler.running:
-            return
+        # 首次启动时 APScheduler 尚未进入 running 状态，但依然支持预先装载作业。
+        # 这样应用重启后可以立即从数据库恢复持久化的定时任务。
         for job in self.scheduler.get_jobs():
             job.remove()
         for task in self.ctx.tasks.list_enabled_with_schedule():
