@@ -102,6 +102,8 @@ uv run python -c "from werkzeug.security import generate_password_hash; print(ge
 
 `config.toml` 缺失、TOML 格式错误或 `[admin]` 字段不完整时，服务会启动失败并给出明确提示。配置就绪后正常启动，访问任意页面会先进入登录页；登录态保存在浏览器会话 Cookie 中，关闭浏览器后需重新登录。
 
+为降低暴力尝试的影响，登录页还启用了**进程内全局限速**：连续登录失败达到阈值后，会进入冷却期，后续需等待一段时间才能继续尝试；登录成功后失败计数会立即清零。该限速状态仅保存在内存中，服务重启后会自动重置。
+
 ## 发版流程
 
 Datrelo 通过 Git 标签触发 GitHub Actions 自动发布到 PyPI。版本号的唯一事实源是 `pyproject.toml`；包内的 `__version__` 会在运行时动态读取包元数据，无需手动同步，因此发版只需维护一处版本号。

@@ -78,7 +78,9 @@ def create_app(config: Config | None = None, *, enable_scheduler: bool = True) -
 
     from .web import register_blueprints
     from .web.helpers import register_template_helpers
+    from .web.routes.auth import reset_login_throttle
 
+    reset_login_throttle()
     register_template_helpers(app)
     register_blueprints(app)
 
