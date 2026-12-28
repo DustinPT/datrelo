@@ -244,3 +244,29 @@ textarea { min-height: 90px; resize: vertical; font-family: ui-monospace, SFMono
   margin-bottom: 16px;
   font-size: 13px;
 }
+
+.topbar-account {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.topbar-account .account-name { color: var(--muted); font-size: 13px; }
+.topbar-account form { display: inline; margin: 0; }
+
+.login-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+.login-wrap { width: 100%; max-width: 360px; padding: 24px; }
+.login-card { margin: 0; }
+.login-brand { font-size: 20px; font-weight: 700; }
+.login-brand .brand-version {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.login-sub { color: var(--muted); font-size: 13px; margin: 6px 0 18px; }

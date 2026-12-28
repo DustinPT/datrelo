@@ -50,6 +50,7 @@ uv run datrelo --no-scheduler
 数据默认保存在当前工作目录下的 `data/`（可通过 `--data-dir` 或环境变量 `DATRELO_DATA_DIR` 修改），包含：
 
 - `datrelo.db`：SQLite 数据库，保存任务、脚本、存储配置、备份历史与执行记录。
+- `config.toml`：应用配置文件，保存管理员账号（密码以哈希形式存储）。
 - `scripts/`：上传的脚本历史版本。
 - `logs/`：执行日志。
 - `tmp/`：脚本执行使用的临时目录，执行结束后清理。
@@ -70,6 +71,36 @@ uv run datrelo --no-scheduler
 `examples/sample_backup.py` 是一个可参考的脚本示例，演示了 `--schema` 与备份/恢复协议。
 
 面向脚本开发者的完整说明见 [`docs/script-developer-manual.md`](docs/script-developer-manual.md)。
+
+## 访问控制
+
+Datrelo 通过数据目录下的 `config.toml` 配置**单一管理员账号**，整个 Web 界面（除登录页、登出接口与静态资源外）都需要登录后才能访问。未登录访问任意页面都会跳转到登录页，登录成功后回到原目标页面。
+
+### 1. 创建配置文件
+
+在数据目录下创建 `config.toml`（与 `datrelo.db` 同级；若使用 `--data-dir` 或 `DATRELO_DATA_DIR`，配置文件随数据目录一起迁移）：
+
+```toml
+[admin]
+username = "admin"
+password_hash = "scrypt:32768:8:1$....$...."
+```
+
+`password_hash` 只保存哈希，不保存明文密码。
+
+### 2. 生成密码哈希
+
+使用项目依赖中的 Werkzeug 生成哈希（与运行时校验算法一致）：
+
+```bash
+uv run python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('你的密码'))"
+```
+
+将输出的整行字符串填入 `config.toml` 的 `password_hash` 字段。修改密码时重复该步骤并替换配置值即可。
+
+### 3. 启动与登录
+
+`config.toml` 缺失、TOML 格式错误或 `[admin]` 字段不完整时，服务会启动失败并给出明确提示。配置就绪后正常启动，访问任意页面会先进入登录页；登录态保存在浏览器会话 Cookie 中，关闭浏览器后需重新登录。
 
 ## 发版流程
 

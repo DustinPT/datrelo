@@ -6,7 +6,7 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-from flask import Flask
+from flask import Flask, flash, redirect, request, url_for
 
 from . import __version__
 from .config import Config
@@ -81,6 +81,21 @@ def create_app(config: Config | None = None, *, enable_scheduler: bool = True) -
 
     register_template_helpers(app)
     register_blueprints(app)
+
+    @app.before_request
+    def _require_login():
+        """全局登录保护：除登录/登出接口与静态资源外，未登录访问一律跳转登录页。"""
+        from .web.routes.auth import is_authenticated
+
+        if request.endpoint in ("auth.login", "auth.logout", "static"):
+            return None
+        if is_authenticated():
+            return None
+        if request.method == "GET":
+            target = request.full_path if request.query_string else request.path
+            return redirect(url_for("auth.login", next=target))
+        flash("请先登录后再操作", "error")
+        return redirect(url_for("auth.login"))
 
     if enable_scheduler:
         scheduler.start()

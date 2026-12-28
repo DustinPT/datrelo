@@ -97,12 +97,17 @@ def status_class(status: str) -> str:
 
 def register_template_helpers(app: Flask) -> None:
     """注册模板过滤器与全局函数。"""
+    # 局部导入，避免与路由模块产生导入环
+    from .routes.auth import current_username, is_authenticated
+
     app.jinja_env.filters["fmt_time"] = fmt_time
     app.jinja_env.filters["fmt_size"] = fmt_size
     app.jinja_env.filters["fmt_duration"] = fmt_duration
     app.jinja_env.filters["status_label"] = status_label
     app.jinja_env.filters["status_class"] = status_class
     app.jinja_env.globals["app_version"] = __version__
+    app.jinja_env.globals["is_authenticated"] = is_authenticated
+    app.jinja_env.globals["current_admin_username"] = current_username
 
 
 def parse_params(form, group_schema: dict) -> dict:

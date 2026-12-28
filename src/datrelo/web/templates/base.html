@@ -10,6 +10,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="{{ url_for('dashboard.index') }}">Datrelo<span class="brand-version">v{{ app_version }}</span></a>
+  {% if is_authenticated() %}
   <nav class="nav">
     <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if request.endpoint == 'dashboard.index' }}">总览</a>
     <a href="{{ url_for('tasks.list_view') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('tasks.') }}">备份任务</a>
@@ -18,6 +19,13 @@
     <a href="{{ url_for('storage.list_view') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('storage.') }}">存储管理</a>
     <a href="{{ url_for('runs.list_view') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('runs.') }}">执行记录</a>
   </nav>
+  <div class="topbar-account">
+    <span class="account-name">{{ current_admin_username() }}</span>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <button type="submit" class="btn btn-sm">退出登录</button>
+    </form>
+  </div>
+  {% endif %}
 </header>
 <main class="container">
   {% with messages = get_flashed_messages(with_categories=true) %}

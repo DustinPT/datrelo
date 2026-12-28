@@ -7,7 +7,7 @@ import logging
 
 from . import __version__
 from .app import create_app
-from .config import Config
+from .config import AppConfigError, Config
 
 logger = logging.getLogger("datrelo")
 
@@ -29,7 +29,11 @@ def main() -> None:
     )
     logger.info("Datrelo v%s 启动中，监听 %s:%d", __version__, args.host, args.port)
 
-    config = Config(args.data_dir)
+    try:
+        config = Config(args.data_dir)
+    except AppConfigError as exc:
+        logger.error("启动失败：%s", exc)
+        raise SystemExit(1) from exc
     app = create_app(config, enable_scheduler=not args.no_scheduler)
     app.run(host=args.host, port=args.port, debug=args.debug, use_reloader=False)
 
